@@ -4,163 +4,253 @@ SYSTEM ARCHITECTURE
 
 1. PROJECT OVERVIEW
 -------------------
-The Cybersecurity Training Website is a semester-long software project that
-helps users practice recognizing cybersecurity threats. Users work through
-scenarios involving phishing emails, suspicious links, weak passwords, and
-other security risks. The website provides feedback, scores, and progress
-tracking. Administrators manage the available training scenarios.
+The Cybersecurity Training Website helps users practice recognizing
+cybersecurity threats through training modules and scenarios. Users receive
+feedback, scores, results, and progress tracking. Administrators manage
+training scenarios.
 
-This document describes a PROPOSED architecture. Technologies and features
-may change as the team develops the project.
+This document describes the proposed architecture and initial implementation.
+Planned components are not necessarily implemented.
 
 2. HIGH-LEVEL ARCHITECTURE
 -------------------------
-The system uses a three-layer web application architecture:
-
     +---------------------------+
     | Frontend (Web Browser)    |
     | HTML / CSS / JavaScript   |
     +-------------+-------------+
                   |
-                  | HTTPS / JSON requests
+                  | HTTP(S) / JSON
                   v
     +---------------------------+
     | Backend (Python / Flask)  |
     | Authentication            |
-    | Training & Answer Logic   |
-    | Scoring & Progress        |
-    | Administrator Operations  |
+    | Training / Scoring        |
+    | Results / Administration  |
     +-------------+-------------+
                   |
-                  | Database queries
+                  | Database queries / ORM
                   v
     +---------------------------+
-    | Database                  |
-    | Users / Scenarios         |
-    | Attempts / Answers        |
+    | Database (Proposed SQLite)|
+    | Users / Modules / Results |
+    | Scenarios / Responses     |
     +---------------------------+
 
-    Optional future integration:
-    Backend ---> VirusTotal API (URL reputation lookup)
+    External integrations:
+    Backend ---> External authentication provider
+    Backend ---> URL reputation API (proposed VirusTotal)
 
 3. MAIN COMPONENTS
 ------------------
 A. Frontend
-   - Displays account registration and login pages.
-   - Lets users select training categories and difficulty levels.
-   - Shows questions, answer options, feedback, and scores.
-   - Displays past results and progress.
-   - Provides administrator pages for managing scenarios.
+   - Uses HTML, CSS, JavaScript, and Jinja2 templates.
+   - Displays registration, login, and training interfaces.
+   - Displays feedback, scores, results, and progress.
+   - Provides administrator scenario management interfaces.
 
 B. Backend
-   - Handles requests from the frontend.
+   - Uses Python and Flask to handle HTTP requests.
    - Validates input and manages authenticated sessions.
-   - Retrieves scenarios based on category and difficulty.
-   - Checks submitted answers against stored correct answers.
-   - Calculates scores and saves completed training attempts.
-   - Restricts scenario management to administrators.
+   - Retrieves training modules and scenarios.
+   - Evaluates answers and calculates scores on the server.
+   - Stores and retrieves results and progress.
+   - Enforces administrator permissions.
+   - Communicates with external services.
 
 C. Database
+   Proposed technology: SQLite with Flask-SQLAlchemy.
    Proposed tables:
-   - Users: user_id, username, email, password_hash, role
-   - Scenarios: scenario_id, category, difficulty, prompt,
-                answer_options, correct_answer, explanation
-   - Attempts: attempt_id, user_id, started_at, completed_at, score
+   - Users: user_id, username, email, external_auth_id, role
+   - TrainingModules: module_id, name, description, category, difficulty
+   - Scenarios: scenario_id, module_id, prompt, answer_options,
+                correct_answer, explanation
+   - Attempts: attempt_id, user_id, module_id, started_at,
+               completed_at, score
    - Responses: response_id, attempt_id, scenario_id,
                 selected_answer, is_correct
 
-   Actual fields and relationships will be refined during implementation.
+   Fields and relationships will be finalized during implementation.
+   If local passwords are supported, store secure password hashes only.
+   Keep schema.sql and ORM models consistent.
 
 4. USER ROLES
 -------------
 User:
    - Create an account and log in.
-   - Select and complete training scenarios.
-   - View feedback, results, and progress.
+   - Select and complete training modules.
+   - Check URL reputation.
+   - Receive feedback and scores.
+   - Review results, progress, and incorrect answers.
 
 Administrator:
    - Log in with an authorized administrator account.
    - Add, edit, and delete training scenarios.
-   - Maintain scenario categories and difficulty levels.
+   - Maintain training content.
 
 5. MAIN SYSTEM WORKFLOW
 -----------------------
 1. A user registers or logs in.
-2. The user selects a category and difficulty level.
-3. The backend retrieves relevant scenarios from the database.
-4. The frontend displays a scenario and answer choices.
-5. The user submits an answer.
-6. The backend checks the answer and returns feedback.
-7. The user continues until the training session is complete.
-8. The backend calculates and saves the score and responses.
-9. The user can view results and progress from completed sessions.
+2. The backend verifies identity and establishes a session.
+3. The user selects a training module.
+4. The backend retrieves the associated scenarios.
+5. The frontend displays questions and answer choices.
+6. The user submits answers.
+7. The backend evaluates answers and returns feedback.
+8. The backend calculates and saves the completed training score.
+9. The user can review results, progress, and incorrect answers.
 
 Administrator workflow:
 1. An administrator logs in.
-2. The administrator opens the scenario management page.
-3. The administrator creates, edits, or deletes a scenario.
-4. The backend validates permissions and input before saving changes.
+2. The backend verifies administrator permissions.
+3. The administrator opens the scenario management page.
+4. The administrator adds, edits, or deletes a scenario.
+5. The backend validates the request before saving changes.
 
-6. PROPOSED REPOSITORY STRUCTURE
---------------------------------
-cybersecurity-training-website/
+6. REPOSITORY STRUCTURE
+-----------------------
+CIS350_Cybersecurity_Website/
 |-- README.md
-|-- ARCHITECTURE.txt
+|-- Architecture.txt
+|-- START_HERE.md
 |-- requirements.txt
 |-- app.py
+|-- config.py
+|-- .gitignore
+|-- .env.example
 |-- backend/
+|   |-- __init__.py
 |   |-- auth.py
 |   |-- training.py
 |   |-- scoring.py
-|   `-- admin.py
+|   |-- results.py
+|   |-- admin.py
+|   |-- url_reputation.py
+|   |-- models.py
+|   `-- database.py
 |-- templates/
+|   |-- index.html
 |   |-- login.html
+|   |-- register.html
 |   |-- dashboard.html
 |   |-- training.html
 |   |-- results.html
+|   |-- progress.html
 |   `-- admin.html
 |-- static/
 |   |-- css/
+|   |   `-- style.css
 |   `-- js/
+|       `-- main.js
 |-- database/
-|   `-- schema.sql
-`-- tests/
+|   |-- schema.sql
+|   `-- seed.sql
+|-- tests/
+|   |-- test_auth.py
+|   |-- test_training.py
+|   |-- test_scoring.py
+|   |-- test_results.py
+|   |-- test_admin.py
+|   |-- test_database.py
+|   |-- test_url_reputation.py
+|   `-- test_integration.py
+`-- docs/
 
-This folder structure is a starting proposal, not a list of existing files.
+The structure includes existing and planned files.
 
-7. SECURITY CONSIDERATIONS
+7. TECHNOLOGIES AND DEPENDENCIES
+--------------------------------
+   - Flask: Web application framework.
+   - Jinja2: HTML template rendering (installed with Flask).
+   - Flask-SQLAlchemy: Proposed database ORM.
+   - Flask-Login: Session management and access control.
+   - Authlib: Proposed external authentication integration.
+   - Flask-WTF: Form validation and CSRF protection.
+   - python-dotenv: Environment variable management.
+   - requests: External API communication.
+   - SQLite: Proposed database storage.
+   - pytest: Automated testing.
+   - pytest-cov: Test coverage measurement.
+   - Ruff: Static analysis.
+
+Install dependencies:
+    python -m pip install -r requirements.txt
+
+Start the local development server:
+    python app.py
+
+8. SECURITY CONSIDERATIONS
 --------------------------
-- Store password hashes, never plaintext passwords.
-- Use HTTPS when deployed.
-- Validate all user input on the server.
-- Use parameterized database queries or a safe ORM.
-- Require authentication for private progress and administrative actions.
-- Enforce administrator permissions on the backend, not just in the UI.
-- Protect sessions and secrets; keep API keys out of the Git repository.
-- Use fictional or safely sanitized phishing examples; do not send users to
-  live malicious websites.
-- Avoid sending submitted URLs to third-party services without appropriate
-  notice and validation.
-
-8. OPTIONAL FUTURE FEATURES
----------------------------
-- VirusTotal integration for checking the reputation of URLs.
-- More scenario types and difficulty levels.
-- Badges or achievements for completed training.
-- Reporting tools for administrators.
-- Additional learning resources explaining cybersecurity concepts.
+   - Never store plaintext passwords.
+   - Use HTTPS when deployed.
+   - Validate all user input on the server.
+   - Use parameterized queries or a safe ORM.
+   - Enforce authentication and administrator permissions.
+   - Prevent unauthorized access to other users' results.
+   - Protect sessions and implement CSRF protection.
+   - Keep API keys and secrets out of the Git repository.
+   - Do not expose correct answers before submission.
+   - Calculate scores on the backend.
+   - Use fictional or sanitized cybersecurity examples.
+   - Do not direct users to live malicious websites.
+   - Validate URLs and provide notice before third-party submission.
+   - Disable debug mode in production.
 
 9. DEVELOPMENT AND TESTING
 --------------------------
-Team members can work on the frontend, backend, database, and training content
-in parallel. GitHub branches and pull requests can be used to review and merge
-changes. Testing should cover login, permissions, scenario selection, answer
-checking, scoring, data storage, and invalid inputs.
+Python code should follow the Google Python Style Guide:
+https://google.github.io/styleguide/pyguide.html
 
-10. PROJECT SCOPE
------------------
-Initial development should prioritize a working user flow: register/login,
-select training, answer questions, receive feedback, and view a score.
-Progress tracking and administrator scenario management can be added as the
-core functionality stabilizes. External API integration is optional and is
-not required for the initial version.
+   - Use four-space indentation and descriptive names.
+   - Use snake_case for variables and functions.
+   - Use CapWords for classes and UPPER_CASE for constants.
+   - Include appropriate docstrings and type annotations.
+   - Organize imports consistently.
+   - Limit lines to 80 characters, subject to documented exceptions.
+   - Configure Ruff to enforce applicable coding standards.
+
+Use GitHub branches and pull requests for development and review.
+Test authentication, permissions, training selection, answer evaluation,
+scoring, results, database operations, and external service failures.
+Maintain traceability between requirements, implementation, and tests.
+
+Run tests:
+    python -m pytest
+
+Measure coverage:
+    python -m pytest --cov=backend --cov=app
+
+Run static analysis:
+    python -m ruff check .
+
+10. DEVELOPMENT PHASES
+----------------------
+   1. Flask application foundation and configuration.
+   2. Database schema, models, and initial data.
+   3. Authentication and authorization.
+   4. Training modules, answer evaluation, and scoring.
+   5. Results and progress tracking.
+   6. Administrator scenario management.
+   7. URL reputation integration.
+   8. Verification, validation, and documentation.
+
+11. OPTIONAL FUTURE FEATURES
+----------------------------
+   - Training assignments and deadlines.
+   - Administrator reporting and reminders.
+   - Training recommendations.
+   - Additional scenario types and difficulty levels.
+   - Badges and achievements.
+
+These features require confirmation against the approved project scope.
+
+12. PROJECT SCOPE AND IMPLEMENTATION STATUS
+-------------------------------------------
+Initial development prioritizes connecting the existing frontend to Flask.
+The backend package and application entry point establish the foundation.
+Database integration, authentication, training, scoring, results,
+administration, and URL reputation services remain planned or under
+development.
+
+The final database technology, external authentication provider, and URL
+reputation provider require team confirmation. Implementation must remain
+consistent with the approved Release 1 requirements and traceability matrix.
