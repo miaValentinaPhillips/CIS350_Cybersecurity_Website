@@ -69,6 +69,7 @@ def app():
 
         database.db.session.remove()
         database.db.drop_all()
+        database.db.engine.dispose()
 
 
 @pytest.fixture
