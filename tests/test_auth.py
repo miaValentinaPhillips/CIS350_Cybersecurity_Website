@@ -289,3 +289,66 @@ def test_logout_with_valid_csrf_token(app, client):
 
     with client.session_transaction() as session:
         assert "_user_id" not in session
+
+
+# Administrator provisioning tests
+
+def test_promote_user_to_admin(app):
+    runner = app.test_cli_runner()
+
+    result = runner.invoke(
+        args=["promote-admin", "user@example.com"]
+    )
+
+    assert result.exit_code == 0
+    assert "Successfully promoted" in result.output
+
+    user = models.User.query.filter_by(
+        email="user@example.com"
+    ).first()
+
+    assert user.role == "admin"
+    assert user.is_admin
+
+
+def test_promote_nonexistent_user(app):
+    runner = app.test_cli_runner()
+
+    result = runner.invoke(
+        args=["promote-admin", "missing@example.com"]
+    )
+
+    assert result.exit_code == 1
+    assert "No account exists" in result.output
+
+
+def test_promote_existing_admin(app):
+    runner = app.test_cli_runner()
+
+    result = runner.invoke(
+        args=["promote-admin", "admin@example.com"]
+    )
+
+    assert result.exit_code == 0
+    assert "already an administrator" in result.output
+
+
+def test_promoted_user_admin_access(app, client):
+    runner = app.test_cli_runner()
+
+    result = runner.invoke(
+        args=["promote-admin", "user@example.com"]
+    )
+
+    assert result.exit_code == 0
+
+    login_as(client, 1)
+
+    response = client.get("/admin")
+
+    assert response.status_code == 200
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 302
+    assert response.location == "/admin"

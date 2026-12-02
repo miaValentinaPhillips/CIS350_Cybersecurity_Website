@@ -10,6 +10,8 @@ from sqlalchemy import exc
 from backend import database
 from backend import models
 
+import click
+
 login_manager = flask_login.LoginManager()
 oauth = flask_client.OAuth()
 
@@ -44,6 +46,7 @@ class AuthenticationService:
         )
 
         app.register_blueprint(auth_blueprint)
+        app.cli.add_command(promote_admin)
 
     @staticmethod
     def get_user(user_id: int) -> models.User | None:
@@ -260,3 +263,32 @@ def dashboard():
         "dashboard.html",
         user=flask_login.current_user,
     )
+
+@click.command("promote-admin")
+@click.argument("email")
+@flask.cli.with_appcontext
+def promote_admin(email):
+    """Promotes an existing user to administrator."""
+
+    user = models.User.query.filter_by(email=email).first()
+
+    if user is None:
+        raise click.ClickException(
+            "No account exists with that email address."
+        )
+
+    if user.is_admin:
+        click.echo("This account is already an administrator.")
+        return
+
+    user.role = "admin"
+
+    try:
+        database.db.session.commit()
+    except exc.SQLAlchemyError:
+        database.db.session.rollback()
+        raise click.ClickException(
+            "Unable to update the user's role."
+        )
+
+    click.echo(f"Successfully promoted {email} to administrator.")
