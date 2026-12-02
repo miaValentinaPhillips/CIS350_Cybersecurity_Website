@@ -108,6 +108,18 @@ class AuthenticationService:
 
         return user
 
+    @staticmethod
+    def redirect_to_dashboard(user):
+        """Redirects an authenticated user based on their assigned role."""
+        if user.is_admin:
+            return flask.redirect(
+                flask.url_for("admin.admin_dashboard")
+            )
+
+        return flask.redirect(
+            flask.url_for("auth.dashboard")
+        )
+
 
 @login_manager.user_loader
 def load_user(user_id: str) -> models.User | None:
@@ -137,7 +149,9 @@ def admin_required(view_function):
 def login():
     """Displays the login page."""
     if flask_login.current_user.is_authenticated:
-        return flask.redirect(flask.url_for("auth.dashboard"))
+        return AuthenticationService.redirect_to_dashboard(
+            flask_login.current_user
+        )
 
     return flask.render_template("login.html")
 
@@ -146,7 +160,9 @@ def login():
 def register():
     """Displays the account registration page."""
     if flask_login.current_user.is_authenticated:
-        return flask.redirect(flask.url_for("auth.dashboard"))
+        return AuthenticationService.redirect_to_dashboard(
+            flask_login.current_user
+        )
 
     return flask.render_template("register.html")
 
@@ -208,7 +224,7 @@ def authentication_callback():
         flask.session.clear()
         flask_login.login_user(user)
 
-        return flask.redirect(flask.url_for("auth.dashboard"))
+        return AuthenticationService.redirect_to_dashboard(user)
 
     except flask_client.OAuthError:
         flask.current_app.logger.warning(
@@ -234,6 +250,12 @@ def logout():
 @flask_login.login_required
 def dashboard():
     """Displays the authenticated user's dashboard."""
+
+    if flask_login.current_user.is_admin:
+        return AuthenticationService.redirect_to_dashboard(
+            flask_login.current_user
+        )
+
     return flask.render_template(
         "dashboard.html",
         user=flask_login.current_user,
