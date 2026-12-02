@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Administrator Dashboard</title>
+</head>
+
+<body>
+
+
+
+    <!-- Page Headers -->
+
+    <header>
+        <h1>Cybersecurity Training Website</h1>
+        <h2>Administrator Dashboard</h2>
+    </header>
+
+
+    <main>
+        <h2>Welcome, Administrator</h2>
+        <p>Manage, add, edit and delete Cybersecurity training scenarios.</p>
+    </main>
+
+    <!-- Add Training Scenario -->
+    <section>
+        <h3>Add Training Scenario</h3>
+    <form id="add-scenario-form">
+
+        <label for="module">Training Module:</label>
+        <select id="module" name="module_id" required>
+            <option value="">Select a module</option>
+
+            {% for module in modules %}
+                <option value="{{ module.module_id }}">
+                    {{ module.module_name }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+        <br><br>
+
+        <label for="prompt">Scenario Question:</label>
+        <br>
+        <textarea id="prompt" name="prompt" required></textarea>
+
+        <br><br>
+
+        <label for="answer1">Answer Option 1:</label>
+        <input type="text" id="answer1" required>
+
+        <br><br>
+
+        <label for="answer2">Answer Option 2:</label>
+        <input type="text" id="answer2" required>
+
+        <br><br>
+
+        <label for="correct-answer">Correct Answer:</label>
+        <select id="correct-answer">
+            <option value="1">Option 1</option>
+            <option value="2">Option 2</option>
+        </select>
+
+        <br><br>
+
+        <label for="explanation">Answer Explanation:</label>
+        <br>
+        <textarea id="explanation" name="explanation" required></textarea>
+
+        <br><br>
+
+        <button type="submit" disabled>Add Scenario</button>
+
+    </form>
+</section>
