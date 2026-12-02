@@ -160,3 +160,53 @@ dialog > .eyebrow { font-size: 10px; margin-bottom: 20px; }
   html { scroll-behavior: auto; }
   .button { transition: none; }
 }
+
+
+/* 8. Login page */
+
+.login-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 70vh;
+  padding-block: 60px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #17343109;
+}
+
+.login-card h2 {
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -1.4px;
+  margin-bottom: 20px;
+}
+
+.login-description {
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 25px;
+}
+
+.login-card .button {
+  width: 100%;
+}
+
+.login-card .hero-note {
+  text-align: center;
+  margin-block: 15px 25px;
+}
+
+.login-message {
+  padding: 12px;
+  background: #edf0e7;
+  border-left: 3px solid #6c8d38;
+  font-size: 13px;
+}
