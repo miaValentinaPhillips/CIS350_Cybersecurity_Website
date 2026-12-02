@@ -160,3 +160,124 @@ dialog > .eyebrow { font-size: 10px; margin-bottom: 20px; }
   html { scroll-behavior: auto; }
   .button { transition: none; }
 }
+
+
+/* 8. Login page */
+
+.login-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 70vh;
+  padding-block: 60px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #17343109;
+}
+
+.login-card h2 {
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -1.4px;
+  margin-bottom: 20px;
+}
+
+.login-description {
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 25px;
+}
+
+.login-card .button {
+  width: 100%;
+}
+
+.login-card .hero-note {
+  text-align: center;
+  margin-block: 15px 25px;
+}
+
+.login-message {
+  padding: 12px;
+  background: #edf0e7;
+  border-left: 3px solid #6c8d38;
+  font-size: 13px;
+}
+
+
+/* 9. User dashboard */
+
+.dashboard-section {
+  padding-block: 60px;
+  min-height: 75vh;
+}
+
+.dashboard-welcome {
+  margin-bottom: 40px;
+}
+
+.dashboard-welcome h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 500;
+  letter-spacing: -1.5px;
+  margin-block: 15px;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-account {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 30px;
+  margin-bottom: 40px;
+}
+
+.dashboard-account h2,
+.dashboard-training h2 {
+  font-size: 26px;
+  font-weight: 500;
+  margin-bottom: 25px;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.account-grid p {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.role-badge {
+  display: inline-block;
+  background: #edf0e7;
+  color: #173431;
+  border: 1px solid #d8ded3;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-training {
+  margin-bottom: 40px;
+}
+
+@media (max-width: 700px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-account {
+    padding: 20px;
+  }
+}

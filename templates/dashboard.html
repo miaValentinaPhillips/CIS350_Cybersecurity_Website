@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard | Cybersecurity Training Website</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+  <header class="site-header container">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
+        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z"
+              stroke="currentColor" stroke-width="2.5"/>
+        <path d="m12 21 5 5 11-12"
+              stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+
+      <span>
+        Cybersecurity
+        <span class="brand-subtitle">Training Website</span>
+      </span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a href="/dashboard">Dashboard</a>
+
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-outline" type="submit">
+          Log out
+        </button>
+      </form>
+    </nav>
+  </header>
+
+  <main class="container dashboard-section">
+
+    <section class="dashboard-welcome">
+      <p class="eyebrow">
+        <span class="status-dot" aria-hidden="true"></span>
+        Your training dashboard
+      </p>
+
+      <h1>Welcome, {{ user.username }}.</h1>
+
+      <p class="section-description">
+        Manage your cybersecurity training and review your progress.
+      </p>
+    </section>
+
+    <section class="dashboard-account">
+      <h2>Account information</h2>
+
+      <div class="account-grid">
+        <div>
+          <p class="eyebrow">Username</p>
+          <p>{{ user.username }}</p>
+        </div>
+
+        <div>
+          <p class="eyebrow">Email address</p>
+          <p>{{ user.email }}</p>
+        </div>
+
+        <div>
+          <p class="eyebrow">Account role</p>
+          <span class="role-badge">
+            {{ user.role | capitalize }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard-training">
+      <h2>Your training</h2>
+
+      <div class="training-grid">
+
+        <article class="training-card">
+          <span class="card-number">01 / LEARN</span>
+          <h3>Assigned training</h3>
+          <p>Review and complete your assigned cybersecurity training.</p>
+          <span class="card-tag">Coming soon</span>
+        </article>
+
+        <article class="training-card">
+          <span class="card-number">02 / REVIEW</span>
+          <h3>Your progress</h3>
+          <p>Review completed training, quiz results, and performance.</p>
+          <span class="card-tag">Coming soon</span>
+        </article>
+
+        <article class="training-card">
+          <span class="card-number">03 / IMPROVE</span>
+          <h3>Recommended lessons</h3>
+          <p>Revisit cybersecurity topics that need improvement.</p>
+          <span class="card-tag">Coming soon</span>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer container">
+    <p>Cybersecurity Training Website</p>
+    <p>CIS 350 · Student project</p>
+  </footer>
+</body>
+</html>
