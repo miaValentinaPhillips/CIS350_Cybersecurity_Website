@@ -238,3 +238,54 @@ def test_logout_requires_post(client):
 
     assert response.status_code == 405
 #test_auth.py
+
+# CSRF protection tests
+
+def test_logout_without_csrf_token(app, client):
+    app.config["WTF_CSRF_ENABLED"] = True
+    login_as(client, 1)
+
+    response = client.post("/logout")
+
+    assert response.status_code == 400
+
+
+def test_logout_with_invalid_csrf_token(app, client):
+    app.config["WTF_CSRF_ENABLED"] = True
+    login_as(client, 1)
+
+    response = client.post(
+        "/logout",
+        data={"csrf_token": "invalid-token"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_logout_with_valid_csrf_token(app, client):
+    import re
+
+    app.config["WTF_CSRF_ENABLED"] = True
+    login_as(client, 1)
+
+    dashboard = client.get("/dashboard")
+
+    assert dashboard.status_code == 200
+
+    token = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        dashboard.get_data(as_text=True),
+    )
+
+    assert token is not None
+
+    response = client.post(
+        "/logout",
+        data={"csrf_token": token.group(1)},
+    )
+
+    assert response.status_code == 302
+    assert response.location == "/"
+
+    with client.session_transaction() as session:
+        assert "_user_id" not in session
