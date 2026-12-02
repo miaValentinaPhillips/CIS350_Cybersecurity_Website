@@ -353,3 +353,234 @@ def test_promoted_user_admin_access(app, client):
 
     assert response.status_code == 302
     assert response.location == "/admin"
+
+
+# External authentication tests
+
+def mock_identity_provider(monkeypatch, user_info):
+    """Simulates an external identity provider response."""
+
+    class MockProvider:
+        def authorize_access_token(self):
+            return {"userinfo": user_info}
+
+    monkeypatch.setattr(
+        auth.oauth,
+        "identity_provider",
+        MockProvider(),
+    )
+
+
+def test_authentication_not_configured(client):
+    response = client.get("/auth/start")
+
+    assert response.status_code == 503
+
+
+def test_authentication_provider_redirect(app, client, monkeypatch):
+    app.config.update(
+        AUTH_CLIENT_ID="test-client",
+        AUTH_CLIENT_SECRET="test-secret",
+        AUTH_SERVER_METADATA_URL=(
+            "https://example.com/.well-known/openid-configuration"
+        ),
+    )
+
+    class MockProvider:
+        def authorize_redirect(self, redirect_uri):
+            assert redirect_uri.endswith("/auth/callback")
+            return flask.redirect("https://example.com/login")
+
+    monkeypatch.setattr(
+        auth.oauth,
+        "identity_provider",
+        MockProvider(),
+    )
+
+    response = client.get("/auth/start")
+
+    assert response.status_code == 302
+    assert response.location == "https://example.com/login"
+
+
+def test_successful_external_authentication(
+    client, monkeypatch
+):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "external-user-001",
+            "email": "external@example.com",
+            "email_verified": True,
+            "preferred_username": "externaluser",
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 302
+    assert response.location == "/dashboard"
+
+    user = models.User.query.filter_by(
+        external_auth_id="external-user-001"
+    ).first()
+
+    assert user is not None
+    assert user.role == "user"
+
+    with client.session_transaction() as session:
+        assert session["_user_id"] == str(user.user_id)
+
+
+def test_external_admin_authentication(client, monkeypatch):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "test-admin-001",
+            "email": "admin@example.com",
+            "email_verified": True,
+            "preferred_username": "testadmin",
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 302
+    assert response.location == "/admin"
+
+
+def test_external_authentication_missing_identity(
+    client, monkeypatch
+):
+    mock_identity_provider(monkeypatch, None)
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 401
+
+
+def test_external_authentication_missing_email(
+    client, monkeypatch
+):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "external-user-002",
+            "email_verified": True,
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 401
+
+
+def test_external_authentication_unverified_email(
+    client, monkeypatch
+):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "external-user-003",
+            "email": "unverified@example.com",
+            "email_verified": False,
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 403
+
+    with client.session_transaction() as session:
+        assert "_user_id" not in session
+
+
+def test_external_authentication_username_fallback(
+    client, monkeypatch
+):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "external-user-004",
+            "email": "fallback@example.com",
+            "email_verified": True,
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 302
+
+    user = models.User.query.filter_by(
+        external_auth_id="external-user-004"
+    ).first()
+
+    assert user.username == "fallback@example.com"
+
+
+def test_external_authentication_provider_error(
+    client, monkeypatch
+):
+    class MockProvider:
+        def authorize_access_token(self):
+            raise auth.flask_client.OAuthError(
+                error="access_denied"
+            )
+
+    monkeypatch.setattr(
+        auth.oauth,
+        "identity_provider",
+        MockProvider(),
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 401
+
+
+def test_external_authentication_duplicate_email(
+    client, monkeypatch
+):
+    mock_identity_provider(
+        monkeypatch,
+        {
+            "sub": "different-external-id",
+            "email": "user@example.com",
+            "email_verified": True,
+            "preferred_username": "differentuser",
+        },
+    )
+
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 409
+
+
+# Additional account validation tests
+
+def test_missing_account_information(app):
+    with pytest.raises(ValueError):
+        auth.AuthenticationService.get_or_create_user(
+            external_auth_id="",
+            username="test",
+            email="test@example.com",
+        )
+
+
+def test_invalid_session_user_identifier(app):
+    assert auth.load_user("invalid-id") is None
+
+
+def test_registration_page(client):
+    response = client.get("/register")
+
+    assert response.status_code == 200
+
+
+def test_authenticated_registration_redirect(client):
+    login_as(client, 1)
+
+    response = client.get("/register")
+
+    assert response.status_code == 302
+    assert response.location == "/dashboard"
