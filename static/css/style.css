@@ -210,3 +210,74 @@ dialog > .eyebrow { font-size: 10px; margin-bottom: 20px; }
   border-left: 3px solid #6c8d38;
   font-size: 13px;
 }
+
+
+/* 9. User dashboard */
+
+.dashboard-section {
+  padding-block: 60px;
+  min-height: 75vh;
+}
+
+.dashboard-welcome {
+  margin-bottom: 40px;
+}
+
+.dashboard-welcome h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 500;
+  letter-spacing: -1.5px;
+  margin-block: 15px;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-account {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 30px;
+  margin-bottom: 40px;
+}
+
+.dashboard-account h2,
+.dashboard-training h2 {
+  font-size: 26px;
+  font-weight: 500;
+  margin-bottom: 25px;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.account-grid p {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.role-badge {
+  display: inline-block;
+  background: #edf0e7;
+  color: #173431;
+  border: 1px solid #d8ded3;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-training {
+  margin-bottom: 40px;
+}
+
+@media (max-width: 700px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-account {
+    padding: 20px;
+  }
+}
