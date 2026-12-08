@@ -1,17 +1,15 @@
+
 // 1. Find the HTML elements we want to interact with.
-// An ID identifies one element; a class or data attribute can match several.
 const revealButton = document.querySelector('#reveal-button');
 const warningSigns = document.querySelector('#warning-signs');
 const emailExample = document.querySelector('#email-example');
-const loginDialog = document.querySelector('#login-dialog');
 const loginButtons = document.querySelectorAll('[data-login]');
 
-// 2. Run this function whenever the visitor clicks the reveal button.
+// 2. Reveal or hide phishing warning signs.
 revealButton.addEventListener('click', function () {
   const isExpanded = revealButton.getAttribute('aria-expanded') === 'true';
   const shouldShow = !isExpanded;
 
-  // Keep the visible content, accessibility state, and highlights in sync.
   warningSigns.hidden = !shouldShow;
   revealButton.setAttribute('aria-expanded', String(shouldShow));
   emailExample.classList.toggle('clues-visible', shouldShow);
@@ -20,10 +18,9 @@ revealButton.addEventListener('click', function () {
     : 'Reveal warning signs +';
 });
 
-// 3. Both login buttons open the same information dialog.
-// This does not log anyone in or create an account.
+// 3. Redirect visitors to the login page.
 loginButtons.forEach(function (button) {
   button.addEventListener('click', function () {
-    loginDialog.showModal();
+    window.location.href = '/login';
   });
 });
