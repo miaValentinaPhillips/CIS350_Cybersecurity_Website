@@ -5,13 +5,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Administrator Dashboard</title>
+
 </head>
 
 <body>
-
-
 
     <!-- Page Headers -->
 
@@ -20,62 +20,154 @@
         <h2>Administrator Dashboard</h2>
     </header>
 
-
     <main>
         <h2>Welcome, Administrator</h2>
         <p>Manage, add, edit and delete Cybersecurity training scenarios.</p>
     </main>
 
     <!-- Add Training Scenario -->
+
     <section>
         <h3>Add Training Scenario</h3>
-    <form id="add-scenario-form">
 
-        <label for="module">Training Module:</label>
-        <select id="module" name="module_id" required>
-            <option value="">Select a module</option>
+        <form id="add-scenario-form" onsubmit="addScenario(event)">
 
-            {% for module in modules %}
-                <option value="{{ module.module_id }}">
-                    {{ module.module_name }}
-                </option>
+            <label for="module">Training Module:</label>
+            <select id="module" name="module_id" required>
+                <option value="">Select a module</option>
+
+                {% for module in modules %}
+                    <option value="{{ module.module_id }}">
+                        {{ module.module_name }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+            <br><br>
+
+            <label for="prompt">Scenario Question:</label>
+            <br>
+            <textarea id="prompt" name="prompt" required></textarea>
+
+            <br><br>
+
+            <label for="answer1">Answer Option 1:</label>
+            <input type="text" id="answer1" required>
+
+            <br><br>
+
+            <label for="answer2">Answer Option 2:</label>
+            <input type="text" id="answer2" required>
+
+            <br><br>
+
+            <label for="correct-answer">Correct Answer:</label>
+            <select id="correct-answer">
+                <option value="1">Option 1</option>
+                <option value="2">Option 2</option>
+            </select>
+
+            <br><br>
+
+            <label for="explanation">Answer Explanation:</label>
+            <br>
+            <textarea id="explanation" name="explanation" required></textarea>
+
+            <br><br>
+
+            <button type="submit">Add Scenario</button>
+
+        </form>
+    </section>
+
+    <!-- Existing Training Scenarios -->
+
+    <hr>
+
+    <section>
+        <h3>Existing Training Scenarios</h3>
+
+        <table border="1">
+            <tr>
+                <th>Scenario ID</th>
+                <th>Scenario Question</th>
+                <th>Actions</th>
+            </tr>
+
+            {% for scenario in scenarios %}
+            <tr>
+                <td>{{ scenario.scenario_id }}</td>
+                <td>{{ scenario.prompt }}</td>
+                <td>
+                    <button type="button">Edit</button>
+                    <button type="button">Delete</button>
+                </td>
+            </tr>
             {% endfor %}
 
-        </select>
+        </table>
+    </section>
 
-        <br><br>
+    <!-- Add Scenario Function -->
 
-        <label for="prompt">Scenario Question:</label>
-        <br>
-        <textarea id="prompt" name="prompt" required></textarea>
+    <script>
+        // This function connects the HTML form directly to the Python backend
+        async function addScenario(event) {
+            
 
-        <br><br>
+            // Prevents the form from automatically refreshing page
+            event.preventDefault();
 
-        <label for="answer1">Answer Option 1:</label>
-        <input type="text" id="answer1" required>
+            // Gets the information input by the administrator
+            let question = document.getElementById("prompt").value;
+            let answer1 = document.getElementById("answer1").value;
+            let answer2 = document.getElementById("answer2").value;
+            let explanation = document.getElementById("explanation").value;
+            let module = document.getElementById("module").value;
+            let correct = document.getElementById("correct-answer").value;
 
-        <br><br>
+            // Organizes the information into the format needed by admin.py
+            let scenario = {
+                module_id: Number(module),
+                prompt: question,
+                explanation: explanation,
+                answer_options: [
+                    {
+                        answer_text: answer1,
+                        is_correct: correct == "1"
+                    },
+                    {
+                        answer_text: answer2,
+                        is_correct: correct == "2"
+                    }
+                ]
+            };
 
-        <label for="answer2">Answer Option 2:</label>
-        <input type="text" id="answer2" required>
+            // Fetch is used to send the new scenario to python
+            // Await waits for python to respond
+            // The CSRF token is included for security (prevents unauthorized requests from other websites)
 
-        <br><br>
+            let response = await fetch("/api/admin/scenarios", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content
+                },
+                // Converts the scenario information to JSON
+                body: JSON.stringify(scenario)
+            });
+            // Checks if the scenario was added successfully
+            if (response.ok) {
+                alert("Scenario added successfully!");
 
-        <label for="correct-answer">Correct Answer:</label>
-        <select id="correct-answer">
-            <option value="1">Option 1</option>
-            <option value="2">Option 2</option>
-        </select>
+                // Refreshes the page to display new scenario
+                location.reload();
+            } else {
+                alert("Unable to add scenario.");
+            }
+        }
+    </script>
 
-        <br><br>
-
-        <label for="explanation">Answer Explanation:</label>
-        <br>
-        <textarea id="explanation" name="explanation" required></textarea>
-
-        <br><br>
-
-        <button type="submit" disabled>Add Scenario</button>
-
-    </form>
-</section>
+</body>
+</html>
