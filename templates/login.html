@@ -1,67 +1,35 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Log In | Cybersecurity Training Website</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Cybersecurity Training</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .login-card h1 { font-size: 2rem; letter-spacing: -.04em; margin-bottom: .75rem; }
+    .login-card .back { display: block; margin-top: 1rem; text-align: center; text-decoration: underline; }
+  </style>
 </head>
-
 <body>
   <header class="site-header container">
-    <a class="brand" href="/">
+    <a class="brand" href="{{ url_for('index') }}">
       <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
-        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z"
-              stroke="currentColor" stroke-width="2.5"/>
-        <path d="m12 21 5 5 11-12"
-              stroke="currentColor" stroke-width="2.5"/>
+        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z" stroke="currentColor" stroke-width="2.5"/>
+        <path d="m12 21 5 5 11-12" stroke="currentColor" stroke-width="2.5"/>
       </svg>
-
-      <span>
-        Cybersecurity
-        <span class="brand-subtitle">Training Website</span>
-      </span>
+      <span>Cybersecurity<span class="brand-subtitle">Training Website</span></span>
     </a>
   </header>
-
   <main class="container login-section">
-    <section class="login-card">
-      <p class="eyebrow">
-        <span class="status-dot" aria-hidden="true"></span>
-        Secure account access
-      </p>
-
-      <h2>Welcome back.</h2>
-
-      <p class="login-description">
-        Sign in with your existing account to access your
-        cybersecurity training.
-      </p>
-
+    <section class="login-card" aria-labelledby="login-heading">
+      <h1 id="login-heading">Sign in</h1>
+      <p class="login-description">Use your existing account to continue training.</p>
       {% for message in get_flashed_messages() | unique %}
         <p class="login-message" role="status">{{ message }}</p>
       {% endfor %}
-
-      <a class="button button-dark" href="/auth/start">
-        Sign in with your account
-        <span aria-hidden="true">↗</span>
-      </a>
-
-      <p class="hero-note">
-        Your account permissions determine which features
-        you can access.
-      </p>
-
-      <a class="button button-outline" href="/">
-        Return to home
-      </a>
+      <a class="button button-dark" href="{{ url_for('auth.start_authentication') }}">Sign in with your account</a>
+      <a class="back" href="{{ url_for('index') }}">Back to home</a>
     </section>
   </main>
-
-  <footer class="site-footer container">
-    <p>Cybersecurity Training Website</p>
-    <p>CIS 350 · Student project</p>
-  </footer>
 </body>
 </html>

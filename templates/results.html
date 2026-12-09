@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My results | Cybersecurity Training</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .results { max-width: 44rem; margin: 3rem auto; overflow-wrap: anywhere; }
+    .results h1 { font-size: clamp(2rem, 5vw, 2.5rem); letter-spacing: -.04em; margin-bottom: 1.5rem; }
+    .results h2 { font-size: 1.1rem; line-height: 1.4; margin: 0; }
+    .attempts { list-style: none; padding: 0; }
+    .attempt { border-top: 1px solid var(--line); padding: 1.25rem 0; }
+    .attempt-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+    .score { white-space: nowrap; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+    .attempt-meta { font-size: .875rem; color: var(--muted); margin: .25rem 0 .5rem; }
+    .results summary, .back { text-decoration: underline; text-underline-offset: .18em; }
+    .results summary { cursor: pointer; width: fit-content; max-width: 100%; padding: .25rem 0; }
+    .review { margin-top: .75rem; padding: .25rem 1rem; background: #fff; border-left: 2px solid var(--line); }
+    .review ol { padding-left: 1.25rem; }
+    .review p { margin: .3rem 0; }
+    .review li + li { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header container">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
+        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z" stroke="currentColor" stroke-width="2.5"/>
+        <path d="m12 21 5 5 11-12" stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+      <span>Cybersecurity<span class="brand-subtitle">Training Website</span></span>
+    </a>
+    <a class="back" href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+  </header>
+  <main class="container results">
+    <h1>My results</h1>
+    {% if results %}
+      <ol class="attempts" aria-label="Completed training attempts">
+        {% for result in results %}
+          <li class="attempt">
+            <div class="attempt-heading">
+              <h2>{{ result.module_name }}</h2>
+              <strong class="score">{{ ('%.2f' | format(result.score)).rstrip('0').rstrip('.') ~ '%' if result.score is not none else 'Score unavailable' }}</strong>
+            </div>
+            <p class="attempt-meta">
+              {{ result.correct_answers }} of {{ result.total_questions }} correct
+              {% if result.completed_at %} · <time datetime="{{ result.completed_at }}">{{ result.completed_at[:10] }}</time>{% endif %}
+            </p>
+            {% if result.incorrect_answers %}
+              <details data-url="{{ url_for('results.get_incorrect_answers', attempt_id=result.attempt_id) }}">
+                <summary>Review {{ result.incorrect_answers }} missed {{ 'question' if result.incorrect_answers == 1 else 'questions' }}</summary>
+                <div class="review">
+                  <p role="status"></p>
+                  <noscript>Turn on JavaScript to see the missed questions.</noscript>
+                </div>
+              </details>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p>No completed modules yet. Your scores will appear here when you finish a module.</p>
+    {% endif %}
+  </main>
+  <script>
+    for (const details of document.querySelectorAll('details[data-url]')) {
+      const review = details.querySelector('.review');
+      const status = review.querySelector('[role="status"]');
+      let loading = false;
+      let loaded = false;
+      details.addEventListener('toggle', async () => {
+        if (!details.open || loading || loaded) return;
+        loading = true;
+        status.textContent = 'Loading missed questions…';
+        try {
+          const response = await fetch(details.dataset.url, { headers: { Accept: 'application/json' } });
+          if (response.redirected || response.status === 401) {
+            status.textContent = 'Your session has ended. Open the dashboard to sign in again.';
+            return;
+          }
+          if (!response.ok) throw new Error();
+          const answers = await response.json();
+          const list = document.createElement('ol');
+          for (const answer of answers) {
+            const item = document.createElement('li');
+            const question = document.createElement('strong');
+            question.textContent = answer.prompt;
+            item.append(question);
+            for (const [label, text] of [['Your answer', answer.selected_answer], ['Correct answer', answer.correct_answer], ['Explanation', answer.explanation]]) {
+              if (!text) continue;
+              const line = document.createElement('p');
+              line.textContent = label + ': ' + text;
+              item.append(line);
+            }
+            list.append(item);
+          }
+          status.textContent = answers.length ? '' : 'No missed questions for this attempt.';
+          if (answers.length) review.append(list);
+          loaded = true;
+        } catch {
+          status.textContent = 'Couldn’t load these questions. Close and reopen to try again.';
+        } finally {
+          loading = false;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
