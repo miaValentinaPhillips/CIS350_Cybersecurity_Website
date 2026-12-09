@@ -4,7 +4,7 @@ import datetime
 
 import flask
 import flask_login
-from sqlalchemy import exc
+from sqlalchemy import exc, update
 
 from backend import database
 from backend import models
@@ -170,6 +170,39 @@ class TrainingService:
         return attempt
 
     @staticmethod
+    def _update_active_attempt_status(
+        attempt_id: int,
+        user_id: int,
+        status: str,
+    ) -> bool:
+        """Updates the status only if the user's attempt is still active."""
+        statement = update(models.TrainingAttempt).where(
+            models.TrainingAttempt.attempt_id == attempt_id,
+            models.TrainingAttempt.user_id == user_id,
+            models.TrainingAttempt.completion_status == "in_progress",
+        ).values(completion_status=status).execution_options(
+            synchronize_session=False,
+        )
+        return db.session.execute(statement).rowcount == 1
+
+    @staticmethod
+    def abandon_attempt(attempt_id: int, user_id: int) -> None:
+        """Abandons an active attempt, allowing a retry of the request."""
+        try:
+            updated = TrainingService._update_active_attempt_status(
+                attempt_id, user_id, "abandoned"
+            )
+            db.session.commit()
+        except exc.SQLAlchemyError:
+            db.session.rollback()
+            raise
+
+        if not updated:
+            attempt = TrainingService.get_attempt(attempt_id, user_id)
+            if attempt.completion_status != "abandoned":
+                flask.abort(409, description="Training is already complete.")
+
+    @staticmethod
     def get_next_scenario(
         attempt: models.TrainingAttempt,
     ) -> models.TrainingScenario | None:
@@ -284,6 +317,13 @@ class TrainingService:
         )
 
         try:
+            # Hold the attempt for writing so it cannot be abandoned while
+            # the answer and any resulting score are being saved.
+            if not TrainingService._update_active_attempt_status(
+                attempt_id, user_id, "in_progress"
+            ):
+                raise ValueError("Training attempt is not active.")
+
             attempt.responses.append(response)
             db.session.flush()
 
@@ -447,6 +487,22 @@ def training_attempt(attempt_id: int):
         module_name=attempt.module.module_name,
         completion_status=attempt.completion_status,
     )
+
+
+@training_blueprint.route(
+    "/training/attempt/<int:attempt_id>/abandon",
+    methods=["POST"],
+)
+@flask_login.login_required
+def abandon_training_attempt(attempt_id: int):
+    """Ends an unfinished attempt without recording a score."""
+    TrainingService.abandon_attempt(
+        attempt_id, flask_login.current_user.user_id
+    )
+    return flask.jsonify({
+        "attempt_id": attempt_id,
+        "completion_status": "abandoned",
+    })
 
 
 @training_blueprint.route(
