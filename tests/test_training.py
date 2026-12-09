@@ -53,7 +53,7 @@ def clients():
         database.db.engine.dispose()
 
 
-def test_abandon_attempt_unblocks_admin_scenario_edit(clients):
+def test_resume_then_abandon_unblocks_admin_scenario_edit(clients):
     learner, administrator = clients
     started = learner.post("/training/1/start")
     assert started.status_code == 201
@@ -68,6 +68,12 @@ def test_abandon_attempt_unblocks_admin_scenario_edit(clients):
     submitted = learner.post(f"{attempt_url}/answer", json=answer)
     assert submitted.status_code == 200
     assert submitted.get_json()["is_complete"] is False
+
+    resumed = learner.post("/training/1/start")
+    assert resumed.status_code == 200
+    assert resumed.get_json() == started.get_json()
+    next_scenario = learner.get(f"{attempt_url}/next").get_json()
+    assert next_scenario["scenario_id"] != scenario_id
 
     edit_url = f"/api/admin/scenarios/{scenario_id}"
     edit = {
@@ -105,6 +111,37 @@ def test_abandon_attempt_unblocks_admin_scenario_edit(clients):
         assert attempt.score is None
         assert len(attempt.responses) == 1
         assert attempt.responses[0].scenario_id == scenario_id
+
+    restarted = learner.post("/training/1/start")
+    assert restarted.status_code == 201
+    assert restarted.get_json()["attempt_id"] != attempt_id
+
+
+def test_resume_keeps_legacy_attempt_with_more_answers(clients):
+    learner, administrator = clients
+    with learner.application.app_context():
+        older = models.TrainingAttempt(user_id=1, module_id=1)
+        older.responses.append(models.TrainingResponse(
+            scenario_id=1, selected_answer_id=2, is_correct=1,
+        ))
+        database.db.session.add(older)
+        database.db.session.flush()
+        newer = models.TrainingAttempt(user_id=1, module_id=1)
+        database.db.session.add(newer)
+        database.db.session.commit()
+        older_id, newer_id = older.attempt_id, newer.attempt_id
+
+    resumed = learner.post("/training/1/start")
+    assert resumed.status_code == 200
+    assert resumed.get_json()["attempt_id"] == older_id
+    another_learner = administrator.post("/training/1/start")
+    assert another_learner.status_code == 201
+    assert another_learner.get_json()["attempt_id"] not in (older_id, newer_id)
+
+    with learner.application.app_context():
+        duplicate = database.db.session.get(models.TrainingAttempt, newer_id)
+        assert duplicate.completion_status == "abandoned"
+        assert duplicate.score is None
 
 
 def test_completed_attempt_cannot_be_abandoned(clients):

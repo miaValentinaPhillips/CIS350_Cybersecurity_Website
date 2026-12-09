@@ -99,51 +99,84 @@ class TrainingService:
     def start_attempt(
         user_id: int,
         module_id: int,
-    ) -> models.TrainingAttempt:
-        """Creates a new training attempt.
+    ) -> tuple[models.TrainingAttempt, bool]:
+        """Resumes an active attempt or creates a new one.
 
         Args:
             user_id: Authenticated user identifier.
             module_id: Selected training module identifier.
 
         Returns:
-            The newly created training attempt.
+            The training attempt and whether it was newly created.
 
         Raises:
             ValueError: If the module contains no active scenarios.
         """
         TrainingService.get_module(module_id)
 
-        scenarios = TrainingService.get_scenarios(module_id)
-
-        if not scenarios:
-            raise ValueError("Training module contains no scenarios.")
-
-        for scenario in scenarios:
-            correct_count = sum(
-                answer.is_correct == 1
-                for answer in scenario.answer_options
+        try:
+            # Acquire the write lock before checking for an active attempt.
+            # Concurrent starts by this learner must make that check in turn.
+            db.session.execute(
+                update(models.User).where(
+                    models.User.user_id == user_id,
+                ).values(role=models.User.role).execution_options(
+                    synchronize_session=False,
+                )
             )
 
-            if correct_count != 1:
-                raise ValueError(
-                    "A training scenario has invalid answer options."
+            response_count = db.select(
+                db.func.count(models.TrainingResponse.response_id)
+            ).where(
+                models.TrainingResponse.attempt_id
+                == models.TrainingAttempt.attempt_id,
+            ).scalar_subquery()
+            active_attempts = db.session.scalars(
+                db.select(models.TrainingAttempt).where(
+                    models.TrainingAttempt.user_id == user_id,
+                    models.TrainingAttempt.module_id == module_id,
+                    models.TrainingAttempt.completion_status == "in_progress",
+                ).order_by(
+                    response_count.desc(),
+                    models.TrainingAttempt.attempt_id.desc(),
                 )
+            ).all()
 
-        attempt = models.TrainingAttempt(
-            user_id=user_id,
-            module_id=module_id,
-            completion_status="in_progress",
-        )
+            if active_attempts:
+                # Keep the most progress when older releases made duplicates.
+                attempt, *duplicates = active_attempts
+                for duplicate in duplicates:
+                    TrainingService._update_active_attempt_status(
+                        duplicate.attempt_id, user_id, "abandoned"
+                    )
+            else:
+                scenarios = TrainingService.get_scenarios(module_id)
+                if not scenarios:
+                    raise ValueError("Training module contains no scenarios.")
 
-        try:
-            db.session.add(attempt)
+                for scenario in scenarios:
+                    correct_count = sum(
+                        answer.is_correct == 1
+                        for answer in scenario.answer_options
+                    )
+                    if correct_count != 1:
+                        raise ValueError(
+                            "A training scenario has invalid answer options."
+                        )
+
+                attempt = models.TrainingAttempt(
+                    user_id=user_id,
+                    module_id=module_id,
+                    completion_status="in_progress",
+                )
+                db.session.add(attempt)
+
             db.session.commit()
-        except exc.SQLAlchemyError:
+        except (ValueError, exc.SQLAlchemyError):
             db.session.rollback()
             raise
 
-        return attempt
+        return attempt, not active_attempts
 
     @staticmethod
     def get_attempt(
@@ -452,9 +485,9 @@ def training_modules():
 )
 @flask_login.login_required
 def start_training(module_id: int):
-    """Starts a training attempt for the authenticated user."""
+    """Starts or resumes a training attempt for the authenticated user."""
     try:
-        attempt = TrainingService.start_attempt(
+        attempt, created = TrainingService.start_attempt(
             flask_login.current_user.user_id,
             module_id,
         )
@@ -463,7 +496,7 @@ def start_training(module_id: int):
             "attempt_id": attempt.attempt_id,
             "module_id": attempt.module_id,
             "completion_status": attempt.completion_status,
-        }), 201
+        }), 201 if created else 200
 
     except ValueError as error:
         return flask.jsonify({"error": str(error)}), 400
