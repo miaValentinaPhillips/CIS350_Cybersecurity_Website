@@ -66,3 +66,14 @@ class ProductionConfig(Config):
 
     DEBUG = False
     SESSION_COOKIE_SECURE = True
+
+
+def get_config() -> type[Config]:
+    """Selects the application configuration from APP_ENV."""
+    environment = os.getenv("APP_ENV", "development").strip().lower()
+    if environment == "development":
+        return DevelopmentConfig
+    if environment == "production":
+        return ProductionConfig
+
+    raise RuntimeError("APP_ENV must be development or production.")

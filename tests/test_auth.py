@@ -1,5 +1,7 @@
 """Tests user authentication, roles, and access permissions."""
 
+import datetime
+
 import pytest
 import flask
 from flask_wtf.csrf import CSRFProtect
@@ -8,6 +10,7 @@ from backend import auth
 from backend import admin
 from backend import database
 from backend import models
+from backend import results
 
 
 @pytest.fixture
@@ -35,6 +38,7 @@ def app():
 
     database.DatabaseManager.init_app(app)
     auth.AuthenticationService.init_app(app)
+    results.ResultsService.init_app(app)
 
     app.register_blueprint(admin.admin_blueprint)
 
@@ -138,6 +142,44 @@ def test_user_admin_api_access_denied(client):
     assert response.status_code == 403
 
 
+def test_results_are_only_visible_to_their_owner(app, client):
+    with app.app_context():
+        module = models.TrainingModule(
+            module_name="Example module",
+            description="Example training module",
+            category="phishing",
+            difficulty="beginner",
+        )
+        attempts = [
+            models.TrainingAttempt(
+                module=module,
+                user_id=user_id,
+                completion_status="completed",
+                completed_at=datetime.datetime(2026, 1, 1),
+                score=80,
+            )
+            for user_id in (1, 2)
+        ]
+        database.db.session.add_all(attempts)
+        database.db.session.commit()
+        own_attempt_id, other_attempt_id = [
+            attempt.attempt_id for attempt in attempts
+        ]
+
+    login_as(client, 1)
+    response = client.get("/api/results")
+    assert response.status_code == 200
+    assert [result["attempt_id"] for result in response.get_json()] == [
+        own_attempt_id,
+    ]
+
+    for suffix in ("", "/incorrect"):
+        own_result = client.get(f"/api/results/{own_attempt_id}{suffix}")
+        other_result = client.get(f"/api/results/{other_attempt_id}{suffix}")
+        assert own_result.status_code == 200
+        assert other_result.status_code == 404
+
+
 def test_user_login_redirect(client):
     login_as(client, 1)
 
@@ -163,6 +205,43 @@ def test_admin_api_access(client):
     response = client.get("/api/admin/scenarios")
 
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize(("method", "url", "success_status"), [
+    ("POST", "/api/admin/scenarios", 201),
+    ("PUT", "/api/admin/scenarios/1", 200),
+    ("DELETE", "/api/admin/scenarios/1", 200),
+])
+def test_only_admin_can_modify_scenarios(
+    app, client, method, url, success_status
+):
+    with app.app_context():
+        database.DatabaseManager.seed_database()
+
+    scenario = {
+        "module_id": 1,
+        "prompt": "How should you handle an unexpected attachment?",
+        "explanation": "Verify with the sender through a trusted channel.",
+        "answer_options": [
+            {"answer_text": "Verify before opening", "is_correct": True},
+            {"answer_text": "Open it immediately", "is_correct": False},
+        ],
+    }
+
+    with app.app_context():
+        guest_response = client.open(url, method=method, json=scenario)
+    assert guest_response.status_code == 302
+    assert "/login" in guest_response.location
+
+    with app.app_context():
+        login_as(client, 1)
+        user_response = client.open(url, method=method, json=scenario)
+    assert user_response.status_code == 403
+
+    with app.app_context():
+        login_as(client, 2)
+        admin_response = client.open(url, method=method, json=scenario)
+    assert admin_response.status_code == success_status
 
 
 def test_admin_login_redirect(client):
