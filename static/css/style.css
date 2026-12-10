@@ -281,3 +281,15 @@ dialog > .eyebrow { font-size: 10px; margin-bottom: 20px; }
     padding: 20px;
   }
 }
+
+/* 10. Administrator dashboard */
+
+.scenario-table {
+  border-collapse: collapse;
+}
+
+.scenario-table th,
+.scenario-table td {
+  border: 1px solid #ccc;
+  padding: 0.75rem;
+}
