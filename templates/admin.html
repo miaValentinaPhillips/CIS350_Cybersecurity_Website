@@ -76,6 +76,10 @@
                 Add Answer Option
             </button>
 
+            <button type="button" onclick="removeAnswerOption()">
+                Remove Last Answer Option
+            </button>
+
             <br><br>
 
             <label for="correct-answer">Correct Answer:</label>
@@ -151,43 +155,56 @@
             // Prevents the form from automatically refreshing page
             event.preventDefault();
 
-            // Retrieves the scenario ID when editing
-            const scenarioId = document.getElementById(
-                "editing-scenario-id"
-            ).value;
+            // Prevents the administrator from submitting twice
+            const submitButton = document.getElementById("submit-button");
 
-            // Gets the information input by the administrator
-            const question = document.getElementById("prompt").value;
-            const explanation = document.getElementById("explanation").value;
-            const module = document.getElementById("module").value;
-            const correct = document.getElementById("correct-answer").value;
+            if (submitButton.disabled) {
+                return;
+            }
 
-            // Retrieves all available answer options
-            const answers = [
-                document.getElementById("answer1"),
-                document.getElementById("answer2"),
-                ...document.querySelectorAll("#additional-answers input")
-            ];
-
-            // Organizes the information into the format needed by admin.py
-            const scenario = {
-                module_id: Number(module),
-                prompt: question,
-                explanation: explanation,
-                answer_options: answers.map((answer, index) => ({
-                    answer_text: answer.value,
-                    is_correct: Number(correct) === index + 1
-                }))
-            };
-
-            // Determines whether to add or edit a scenario
-            const endpoint = scenarioId
-                ? "/api/admin/scenarios/" + scenarioId
-                : "/api/admin/scenarios";
-
-            const method = scenarioId ? "PUT" : "POST";
+            submitButton.disabled = true;
 
             try {
+
+                // Retrieves the scenario ID when editing
+                const scenarioId = document.getElementById(
+                    "editing-scenario-id"
+                ).value;
+
+                // Gets the information input by the administrator
+                const question = document.getElementById("prompt").value;
+                const explanation = document.getElementById("explanation").value;
+                const module = document.getElementById("module").value;
+                const correct = document.getElementById("correct-answer").value;
+
+                // Retrieves all available answer options
+                const answers = [
+                    document.getElementById("answer1"),
+                    document.getElementById("answer2"),
+                    ...document.querySelectorAll("#additional-answers input")
+                ];
+
+                // Organizes the information into the format needed by admin.py
+                const scenario = {
+                    prompt: question.trim(),
+                    explanation: explanation.trim(),
+                    answer_options: answers.map((answer, index) => ({
+                        answer_text: answer.value.trim(),
+                        is_correct: Number(correct) === index + 1
+                    }))
+                };
+
+                // The module ID is only needed when adding a scenario
+                if (!scenarioId) {
+                    scenario.module_id = Number(module);
+                }
+
+                // Determines whether to add or edit a scenario
+                const endpoint = scenarioId
+                    ? "/api/admin/scenarios/" + scenarioId
+                    : "/api/admin/scenarios";
+
+                const method = scenarioId ? "PUT" : "POST";
 
                 // Fetch is used to send the scenario information to Python
                 // Await waits for Python to respond
@@ -227,6 +244,8 @@
             } catch (error) {
                 console.error(error);
                 alert("Unable to connect to the server.");
+            } finally {
+                submitButton.disabled = false;
             }
         }
 
@@ -263,6 +282,38 @@
             option.textContent = "Option " + answerNumber;
 
             correctAnswer.appendChild(option);
+        }
+
+
+        // Removes the last answer option function
+        function removeAnswerOption() {
+
+            const container = document.getElementById(
+                "additional-answers"
+            );
+
+            const correctAnswer = document.getElementById(
+                "correct-answer"
+            );
+
+            const inputs = container.querySelectorAll("input");
+
+            if (inputs.length === 0) {
+                return;
+            }
+
+            const answerNumber = inputs.length + 2;
+
+            if (correctAnswer.value === String(answerNumber)) {
+                correctAnswer.value = "1";
+            }
+
+            correctAnswer.remove(correctAnswer.options.length - 1);
+
+            // Removes the label, input, and two line breaks
+            for (let index = 0; index < 4; index++) {
+                container.lastElementChild.remove();
+            }
         }
 
 
