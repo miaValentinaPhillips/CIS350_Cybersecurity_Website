@@ -172,18 +172,19 @@ class TrainingService:
     @staticmethod
     def get_next_scenario(
         attempt: models.TrainingAttempt,
+        scenarios: list[models.TrainingScenario] | None = None,
     ) -> models.TrainingScenario | None:
         """Retrieves the next unanswered training scenario.
 
         Args:
             attempt: Current training attempt.
+            scenarios: Active module scenarios, if already loaded.
 
         Returns:
             The next unanswered scenario, or None if all are answered.
         """
-        scenarios = TrainingService.get_scenarios(
-            attempt.module_id
-        )
+        if scenarios is None:
+            scenarios = TrainingService.get_scenarios(attempt.module_id)
 
         answered_ids = {
             response.scenario_id
@@ -445,6 +446,7 @@ def training_attempt(attempt_id: int):
         "training.html",
         attempt_id=attempt.attempt_id,
         module_name=attempt.module.module_name,
+        module_category=attempt.module.category,
         completion_status=attempt.completion_status,
     )
 
@@ -472,16 +474,21 @@ def next_scenario(attempt_id: int):
             "error": "Training attempt is not active.",
         }), 409
 
-    scenario = TrainingService.get_next_scenario(attempt)
+    scenarios = TrainingService.get_scenarios(attempt.module_id)
+    scenario = TrainingService.get_next_scenario(attempt, scenarios)
 
     if scenario is None:
         return flask.jsonify({
             "error": "No unanswered active scenarios remain.",
         }), 409
 
-    return flask.jsonify(
-        TrainingService.serialize_scenario(scenario)
+    active_ids = {item.scenario_id for item in scenarios}
+    answered = sum(r.scenario_id in active_ids for r in attempt.responses)
+    question = TrainingService.serialize_scenario(scenario)
+    question["progress"] = scoring.ScoringService.calculate_progress(
+        answered, len(scenarios)
     )
+    return flask.jsonify(question)
 
 
 @training_blueprint.route(

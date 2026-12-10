@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Dashboard | Cybersecurity Training Website</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script defer src="{{ url_for('static', filename='js/training-request.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/dashboard-training.js') }}"></script>
 </head>
 
 <body>
@@ -76,15 +79,11 @@
     <section class="dashboard-training">
       <h2>Your training</h2>
 
+      <div id="training-modules" class="training-grid" data-url="{{ request.script_root }}/training"></div>
+      <output id="modules-status">Loading available modules…</output>
+      <button type="button" class="button button-outline" id="retry-modules" hidden>Reload modules</button>
+      <noscript>Turn on JavaScript to choose a training module.</noscript>
       <div class="training-grid">
-
-        <article class="training-card">
-          <span class="card-number">01 / LEARN</span>
-          <h3>Assigned training</h3>
-          <p>Review and complete your assigned cybersecurity training.</p>
-          <span class="card-tag">Coming soon</span>
-        </article>
-
         <article class="training-card">
           <span class="card-number">02 / REVIEW</span>
           <h3>Your progress</h3>

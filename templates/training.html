@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ module_name }} | Cybersecurity Training</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/training.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script defer src="{{ url_for('static', filename='js/training-request.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/training.js') }}"></script>
+</head>
+<body>
+  <!-- The backend supplies module_name and attempt_id when it opens this page. -->
+  <main class="practice" id="training-app"
+        data-next-url="{{ url_for('training.next_scenario', attempt_id=attempt_id) }}"
+        data-answer-url="{{ url_for('training.submit_training_answer', attempt_id=attempt_id) }}">
+    <header><strong>Cybersecurity Training</strong><a href="{{ url_for('auth.dashboard') }}">Back to dashboard</a></header>
+    <h1>{{ module_name }}</h1>
+
+    <output id="status" class="notice">Loading your question…</output>
+    <button class="button button-outline" id="reload" type="button" hidden>Reload saved question</button>
+    <noscript><p>Turn on JavaScript to load questions and submit answers.</p></noscript>
+
+    <div id="progress-panel" class="progress-panel" hidden>
+      <label for="progress" id="progress-label">Module progress</label>
+      <progress id="progress" max="100" value="0"></progress>
+    </div>
+
+    <form id="question" class="card" hidden>
+      <h2 id="prompt" tabindex="-1">Training question</h2>
+      <fieldset id="choices"><legend>Choose one answer</legend><div id="options"></div></fieldset>
+      <button class="button button-dark" id="submit" type="submit">Submit answer</button>
+    </form>
+
+    <section id="feedback" class="feedback" aria-labelledby="verdict" hidden>
+      <h2 id="verdict" tabindex="-1">Answer feedback</h2>
+      <p id="explanation"></p>
+      <p id="score" hidden></p>
+      <div id="completion-actions" hidden>
+        <a class="button button-dark" href="{{ url_for('results.results_page') }}">View training results</a>
+        <a class="button button-outline" href="{{ url_for('results.progress_page') }}">View my progress</a>
+      </div>
+      <button class="button button-dark" id="next" type="button" hidden>Next question</button>
+    </section>
+    {% if module_category == 'url_security' %}
+      <details class="url-check">
+        <summary>Check a URL’s reputation</summary>
+        <form id="url-check" action="{{ url_for('url_reputation.check_url_reputation') }}" method="post">
+          <label for="url-input">URL to check</label>
+          <input type="url" id="url-input" required aria-describedby="url-help">
+          <p id="url-help">Use a public URL. This lookup sends the address to VirusTotal.
+            Leave out private links and personal information.</p>
+          <button type="submit" class="button button-outline">Check URL</button>
+          <output id="url-result" for="url-input"></output>
+        </form>
+      </details>
+    {% endif %}
+  </main>
+</body>
+</html>

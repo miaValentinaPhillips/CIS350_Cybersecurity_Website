@@ -1,0 +1,129 @@
+.practice {
+  width: min(680px, calc(100% - 36px));
+  margin: 0 auto;
+  padding-bottom: 2rem;
+}
+
+.practice header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.practice header a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.practice h1 {
+  font: 500 clamp(2rem, 6vw, 3.2rem)/1.12 Georgia, serif;
+  letter-spacing: -.035em;
+  margin: 1.8rem 0 1.2rem;
+}
+
+.practice .card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: clamp(1rem, 4vw, 1.8rem);
+}
+
+.practice h2 {
+  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  line-height: 1.4;
+  margin: 0 0 1rem;
+}
+
+.practice fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0 0 1.2rem;
+}
+
+.practice legend {
+  color: var(--muted);
+  margin-bottom: .5rem;
+}
+
+.practice .choice {
+  display: flex;
+  gap: .75rem;
+  align-items: baseline;
+  margin: .4rem 0;
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--ink);
+}
+
+.practice .choice:has(input:checked) {
+  border-color: var(--ink);
+  background: #f0f5df;
+}
+
+.practice progress {
+  width: 100%;
+  accent-color: var(--ink);
+  height: .8rem;
+}
+
+.practice .feedback {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-left: 4px solid #71983d;
+  background: #edf3e3;
+}
+
+.practice .feedback.incorrect {
+  background: #faf1df;
+  border-color: #986513;
+}
+
+.practice .feedback h2 {
+  margin-bottom: .4rem;
+}
+
+.practice .feedback p {
+  margin-bottom: .75rem;
+}
+
+.practice .notice {
+  padding: .75rem 0;
+}
+
+.practice .notice:empty {
+  display: none;
+}
+
+.practice button:disabled {
+  opacity: .65;
+  cursor: default;
+}
+
+.practice output {
+  display: block;
+}
+
+.practice .progress-panel,
+.practice .url-check {
+  margin-block: 1.25rem;
+}
+
+.practice .url-check summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.practice .url-check input {
+  width: 100%;
+  padding: .65rem;
+  font: inherit;
+}
