@@ -1,0 +1,15 @@
+# Application dependencies
+Authlib
+click
+Flask
+Flask-Login
+Flask-SQLAlchemy>=3.1
+Flask-WTF
+python-dotenv
+requests
+SQLAlchemy>=2.0
+
+# Tests and static analysis
+pytest
+pytest-cov
+ruff

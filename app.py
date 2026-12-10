@@ -12,7 +12,8 @@ from backend import training
 from backend import url_reputation
 
 app = flask.Flask(__name__)
-app.config.from_object(config.DevelopmentConfig)
+app_config = config.get_config()
+app.config.from_object(app_config)
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY must be configured.")
@@ -34,4 +35,4 @@ def index() -> str:
 
 
 if __name__ == "__main__":
-    app.run()
+    app.run(debug=False if app_config is config.ProductionConfig else None)
