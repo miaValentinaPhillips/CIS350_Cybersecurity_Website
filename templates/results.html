@@ -51,7 +51,7 @@
               <details data-url="{{ url_for('results.get_incorrect_answers', attempt_id=result.attempt_id) }}">
                 <summary>Review {{ result.incorrect_answers }} missed {{ 'question' if result.incorrect_answers == 1 else 'questions' }}</summary>
                 <div class="review">
-                  <p role="status"></p>
+                  <output></output>
                   <noscript>Turn on JavaScript to see the missed questions.</noscript>
                 </div>
               </details>
@@ -66,7 +66,7 @@
   <script>
     for (const details of document.querySelectorAll('details[data-url]')) {
       const review = details.querySelector('.review');
-      const status = review.querySelector('[role="status"]');
+      const status = review.querySelector('output');
       let loading = false;
       let loaded = false;
       details.addEventListener('toggle', async () => {
@@ -79,7 +79,7 @@
             status.textContent = 'Your session has ended. Open the dashboard to sign in again.';
             return;
           }
-          if (!response.ok) throw new Error();
+          if (!response.ok) throw new Error('Unable to load missed questions (HTTP ' + response.status + ').');
           const answers = await response.json();
           const list = document.createElement('ol');
           for (const answer of answers) {
