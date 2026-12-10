@@ -1,0 +1,16 @@
+.login-card h1 {
+  font-size: 2rem;
+  letter-spacing: -.04em;
+  margin-bottom: .75rem;
+}
+
+.login-card .back {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: underline;
+}
+
+.login-message {
+  display: block;
+}
