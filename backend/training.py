@@ -10,6 +10,8 @@ from backend import database
 from backend import models
 from backend import scoring
 
+INACTIVE_ATTEMPT_ERROR = "Training attempt is not active."
+
 training_blueprint = flask.Blueprint("training", __name__)
 
 db = database.db
@@ -289,7 +291,7 @@ class TrainingService:
         )
 
         if attempt.completion_status != "in_progress":
-            raise ValueError("Training attempt is not active.")
+            raise ValueError(INACTIVE_ATTEMPT_ERROR)
 
         scenario = db.session.get(
             models.TrainingScenario,
@@ -355,7 +357,7 @@ class TrainingService:
             if not TrainingService._update_active_attempt_status(
                 attempt_id, user_id, "in_progress"
             ):
-                raise ValueError("Training attempt is not active.")
+                raise ValueError(INACTIVE_ATTEMPT_ERROR)
 
             attempt.responses.append(response)
             db.session.flush()
@@ -558,7 +560,7 @@ def next_scenario(attempt_id: int):
 
     if attempt.completion_status != "in_progress":
         return flask.jsonify({
-            "error": "Training attempt is not active.",
+            "error": INACTIVE_ATTEMPT_ERROR,
         }), 409
 
     scenario = TrainingService.get_next_scenario(attempt)
