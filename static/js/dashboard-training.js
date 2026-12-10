@@ -55,4 +55,4 @@ async function loadModules() {
 }
 
 retryModules.addEventListener("click", loadModules);
-loadModules();
+document.addEventListener("DOMContentLoaded", loadModules, { once: true });

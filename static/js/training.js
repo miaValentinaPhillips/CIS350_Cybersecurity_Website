@@ -136,4 +136,4 @@ el("question").addEventListener("submit", submitAnswer);
 el("url-check")?.addEventListener("submit", checkUrl);
 el("reload").addEventListener("click", loadQuestion);
 el("next").addEventListener("click", loadQuestion);
-loadQuestion();
+document.addEventListener("DOMContentLoaded", loadQuestion, { once: true });
