@@ -1,19 +1,25 @@
 """Regression test for reloading a partially completed module."""
 
-from flask import Flask
-from flask_wtf import CSRFProtect
+import flask
+import flask_wtf
 
-from backend import auth, database, models, results, training, url_reputation
+from backend import auth
+from backend import database
+from backend import models
+from backend import results
+from backend import training
+from backend import url_reputation
 
 
-def test_refresh_restores_next_question_and_progress():
-    app = Flask(__name__, template_folder="../templates")
+def test_refresh_restores_next_question_and_progress() -> None:
+    """Verifies that refreshing restores saved training progress."""
+    app = flask.Flask(__name__, template_folder="../templates")
     app.config.update(
         TESTING=True, SECRET_KEY="local-test-only", WTF_CSRF_ENABLED=False,
         SQLALCHEMY_DATABASE_URI="sqlite://", AUTH_CLIENT_ID="",
         AUTH_CLIENT_SECRET="", AUTH_SERVER_METADATA_URL="",
     )
-    CSRFProtect(app)
+    flask_wtf.CSRFProtect(app)
     database.DatabaseManager.init_app(app)
     auth.AuthenticationService.init_app(app)
     training.TrainingService.init_app(app)
