@@ -5,10 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in | Cybersecurity Training</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <style>
-    .login-card h1 { font-size: 2rem; letter-spacing: -.04em; margin-bottom: .75rem; }
-    .login-card .back { display: block; margin-top: 1rem; text-align: center; text-decoration: underline; }
-  </style>
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/login.css') }}">
 </head>
 <body>
   <header class="site-header container">
@@ -25,7 +23,7 @@
       <h1 id="login-heading">Sign in</h1>
       <p class="login-description">Use your existing account to continue training.</p>
       {% for message in get_flashed_messages() | unique %}
-        <p class="login-message" role="status">{{ message }}</p>
+        <output class="login-message">{{ message }}</output>
       {% endfor %}
       <a class="button button-dark" href="{{ url_for('auth.start_authentication') }}">Sign in with your account</a>
       <a class="back" href="{{ url_for('index') }}">Back to home</a>
