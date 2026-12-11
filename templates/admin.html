@@ -1,149 +1,239 @@
+
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+  <title>Administrator Dashboard | Cybersecurity Training Website</title>
 
-    <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}">
 
-    <title>Administrator Dashboard</title>
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/admin.css') }}">
 
+  <script defer
+          src="{{ url_for('static', filename='js/admin.js') }}">
+  </script>
 </head>
 
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Page Headers -->
+  <!-- Website header and administrator navigation. -->
+  <header class="site-header container">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="brand-mark" viewBox="0 0 40 44"
+           fill="none" aria-hidden="true">
+        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z"
+              stroke="currentColor" stroke-width="2.5"/>
+        <path d="m12 21 5 5 11-12"
+              stroke="currentColor" stroke-width="2.5"/>
+      </svg>
 
-    <header>
-        <h1>Cybersecurity Training Website</h1>
-        <h2>Administrator Dashboard</h2>
-    </header>
+      <span>
+        Cybersecurity
+        <span class="brand-subtitle">Training Website</span>
+      </span>
+    </a>
 
-    <main>
-        <h2>Welcome, Administrator</h2>
-        <p>Manage, add, edit and delete Cybersecurity training scenarios.</p>
-    </main>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('admin.admin_dashboard') }}"
+         aria-current="page">
+        Administrator Dashboard
+      </a>
 
-    <!-- Add and Edit Training Scenarios -->
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
 
-    <section>
-        <h3 id="form-heading">Add Training Scenario</h3>
+        <button class="button button-outline" type="submit">
+          Log out
+        </button>
+      </form>
+    </nav>
+  </header>
 
-        <form id="add-scenario-form" onsubmit="addScenario(event)">
+  <main id="main" class="container admin-page">
 
-            <!-- Stores the ID of the scenario being edited -->
-            <input type="hidden" id="editing-scenario-id" value="">
+    <!-- Administrator welcome section. -->
+    <section class="dashboard-welcome">
+      <p class="eyebrow">
+        <span class="status-dot" aria-hidden="true"></span>
+        Administrator dashboard
+      </p>
 
-            <label for="module">Training Module:</label>
-            <select id="module" name="module_id" required>
-                <option value="">Select a module</option>
+      <h1>Welcome, Administrator.</h1>
 
-                {% for module in modules %}
-                    <option value="{{ module.module_id }}">
-                        {{ module.module_name }}
-                    </option>
-                {% endfor %}
+      <p class="section-description">
+        Manage, add, edit, and delete cybersecurity training scenarios.
+      </p>
+    </section>
 
-            </select>
+    <!-- Add and edit training scenarios. -->
+    <section class="admin-section" aria-labelledby="form-heading">
+      <h2 id="form-heading">Add Training Scenario</h2>
 
-            <br><br>
+      <noscript>
+        <p>Enable JavaScript to manage training scenarios.</p>
+      </noscript>
 
-            <label for="prompt">Scenario Question:</label>
-            <br>
-            <textarea id="prompt" name="prompt" required></textarea>
+      <form id="add-scenario-form"
+            class="scenario-form"
+            onsubmit="addScenario(event)">
 
-            <br><br>
+        <!-- Stores the ID of the scenario being edited. -->
+        <input type="hidden" id="editing-scenario-id" value="">
 
+        <div class="admin-form-field">
+          <label for="module">Training Module:</label>
+
+          <select id="module" name="module_id" required>
+            <option value="">Select a module</option>
+
+            {% for module in modules %}
+              <option value="{{ module.module_id }}">
+                {{ module.module_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="admin-form-field">
+          <label for="prompt">Scenario Question:</label>
+
+          <textarea id="prompt"
+                    name="prompt"
+                    rows="4"
+                    required></textarea>
+        </div>
+
+        <fieldset class="answer-fieldset">
+          <legend>Answer Options</legend>
+
+          <div class="admin-form-field">
             <label for="answer1">Answer Option 1:</label>
             <input type="text" id="answer1" required>
+          </div>
 
-            <br><br>
-
+          <div class="admin-form-field">
             <label for="answer2">Answer Option 2:</label>
             <input type="text" id="answer2" required>
+          </div>
 
-            <br><br>
+          <!-- Additional answer options are generated by admin.js. -->
+          <div id="additional-answers"></div>
 
-            <!-- Allows more than two answer options -->
-
-            <div id="additional-answers"></div>
-
-            <button type="button" onclick="addAnswerOption()">
-                Add Answer Option
+          <div class="admin-actions">
+            <button type="button"
+                    class="button button-outline"
+                    onclick="addAnswerOption()">
+              Add Answer Option
             </button>
 
-            <button type="button" onclick="removeAnswerOption()">
-                Remove Last Answer Option
+            <button type="button"
+                    class="button button-outline"
+                    onclick="removeAnswerOption()">
+              Remove Last Answer Option
             </button>
+          </div>
+        </fieldset>
 
-            <br><br>
+        <div class="admin-form-field">
+          <label for="correct-answer">Correct Answer:</label>
 
-            <label for="correct-answer">Correct Answer:</label>
-            <select id="correct-answer">
-                <option value="1">Option 1</option>
-                <option value="2">Option 2</option>
-            </select>
+          <select id="correct-answer" required>
+            <option value="1">Option 1</option>
+            <option value="2">Option 2</option>
+          </select>
+        </div>
 
-            <br><br>
+        <div class="admin-form-field">
+          <label for="explanation">Answer Explanation:</label>
 
-            <label for="explanation">Answer Explanation:</label>
-            <br>
-            <textarea id="explanation" name="explanation" required></textarea>
+          <textarea id="explanation"
+                    name="explanation"
+                    rows="4"
+                    required></textarea>
+        </div>
 
-            <br><br>
+        <div class="admin-actions">
+          <button type="submit"
+                  class="button button-dark"
+                  id="submit-button">
+            Add Scenario
+          </button>
 
-            <button type="submit" id="submit-button">
-                Add Scenario
-            </button>
-
-            <button type="button" id="cancel-edit"
-                    onclick="cancelEdit()" hidden>
-                Cancel Edit
-            </button>
-
-        </form>
+          <button type="button"
+                  class="button button-outline"
+                  id="cancel-edit"
+                  onclick="cancelEdit()"
+                  hidden>
+            Cancel Edit
+          </button>
+        </div>
+      </form>
     </section>
 
-    <!-- Existing Training Scenarios -->
+    <!-- Existing training scenarios. -->
+    <section class="admin-section"
+             aria-labelledby="scenarios-heading">
 
-    <hr>
+      <h2 id="scenarios-heading">Existing Training Scenarios</h2>
 
-    <section>
-        <h3>Existing Training Scenarios</h3>
+      {% if scenarios %}
+        <div class="scenario-table-container">
+          <table class="scenario-table">
+            <caption>Available cybersecurity training scenarios</caption>
 
-        <table class="scenario-table">
-            <tr>
-                <th>Scenario ID</th>
-                <th>Scenario Question</th>
-                <th>Actions</th>
-            </tr>
+            <thead>
+              <tr>
+                <th scope="col">Scenario ID</th>
+                <th scope="col">Scenario Question</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
 
-            {% for scenario in scenarios %}
-            <tr>
-                <td>{{ scenario.scenario_id }}</td>
-                <td>{{ scenario.prompt }}</td>
-                <td>
-                    <button type="button"
-                            onclick="editScenario({{ scenario.scenario_id }})">
+            <tbody>
+              {% for scenario in scenarios %}
+                <tr>
+                  <th scope="row">{{ scenario.scenario_id }}</th>
+
+                  <td>{{ scenario.prompt }}</td>
+
+                  <td>
+                    <div class="admin-actions">
+                      <button type="button"
+                              class="button button-outline"
+                              aria-label="Edit scenario {{ scenario.scenario_id }}"
+                              onclick="editScenario({{ scenario.scenario_id }})">
                         Edit
-                    </button>
+                      </button>
 
-                    <button type="button"
-                            onclick="deleteScenario({{ scenario.scenario_id }})">
+                      <button type="button"
+                              class="button button-outline"
+                              aria-label="Delete scenario {{ scenario.scenario_id }}"
+                              onclick="deleteScenario({{ scenario.scenario_id }})">
                         Delete
-                    </button>
-                </td>
-            </tr>
-            {% endfor %}
-
-        </table>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p>No training scenarios are currently available.</p>
+      {% endif %}
     </section>
+  </main>
 
+  <footer class="site-footer container">
+    <p>Cybersecurity Training Website</p>
+    <p>CIS 350 · Student project</p>
+  </footer>
 </body>
 </html>

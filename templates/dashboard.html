@@ -1,19 +1,29 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Dashboard | Cybersecurity Training Website</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}">
+
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <script defer src="{{ url_for('static', filename='js/training-request.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='js/dashboard-training.js') }}"></script>
+
+  <script defer
+          src="{{ url_for('static', filename='js/training-request.js') }}">
+  </script>
+  <script defer
+          src="{{ url_for('static', filename='js/dashboard-training.js') }}">
+  </script>
 </head>
 
 <body>
   <header class="site-header container">
-    <a class="brand" href="/">
-      <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="brand-mark" viewBox="0 0 40 44"
+           fill="none" aria-hidden="true">
         <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z"
               stroke="currentColor" stroke-width="2.5"/>
         <path d="m12 21 5 5 11-12"
@@ -27,10 +37,23 @@
     </a>
 
     <nav aria-label="Main navigation">
-      <a href="/dashboard">Dashboard</a>
+      <a href="{{ url_for('auth.dashboard') }}"
+         aria-current="page">
+        Dashboard
+      </a>
 
-      <form method="POST" action="{{ url_for('auth.logout') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <a href="{{ url_for('results.results_page') }}">
+        Results
+      </a>
+
+      <a href="{{ url_for('results.progress_page') }}">
+        Progress
+      </a>
+
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
         <button class="button button-outline" type="submit">
           Log out
         </button>
@@ -40,6 +63,7 @@
 
   <main class="container dashboard-section">
 
+    <!-- User welcome section. -->
     <section class="dashboard-welcome">
       <p class="eyebrow">
         <span class="status-dot" aria-hidden="true"></span>
@@ -53,6 +77,7 @@
       </p>
     </section>
 
+    <!-- Authenticated account information. -->
     <section class="dashboard-account">
       <h2>Account information</h2>
 
@@ -69,6 +94,7 @@
 
         <div>
           <p class="eyebrow">Account role</p>
+
           <span class="role-badge">
             {{ user.role | capitalize }}
           </span>
@@ -76,26 +102,67 @@
       </div>
     </section>
 
+    <!-- Available training modules loaded from the backend. -->
     <section class="dashboard-training">
       <h2>Your training</h2>
 
-      <div id="training-modules" class="training-grid" data-url="{{ request.script_root }}/training"></div>
-      <output id="modules-status">Loading available modules…</output>
-      <button type="button" class="button button-outline" id="retry-modules" hidden>Reload modules</button>
-      <noscript>Turn on JavaScript to choose a training module.</noscript>
+      <div id="training-modules"
+           class="training-grid"
+           data-url="{{ request.script_root }}/training">
+      </div>
+
+      <output id="modules-status">
+        Loading available modules…
+      </output>
+
+      <button type="button"
+              class="button button-outline"
+              id="retry-modules"
+              hidden>
+        Reload modules
+      </button>
+
+      <noscript>
+        Turn on JavaScript to choose a training module.
+      </noscript>
+    </section>
+
+    <!-- Completed training results and progress. -->
+    <section class="dashboard-training">
+      <h2>Review your training</h2>
+
       <div class="training-grid">
+
         <article class="training-card">
-          <span class="card-number">02 / REVIEW</span>
-          <h3>Your progress</h3>
-          <p>Review completed training, quiz results, and performance.</p>
-          <span class="card-tag">Coming soon</span>
+          <span class="card-number">01 / RESULTS</span>
+
+          <h3>Your results</h3>
+
+          <p>
+            Review completed training attempts, recorded scores,
+            incorrect answers, and answer explanations.
+          </p>
+
+          <a class="button button-dark"
+             href="{{ url_for('results.results_page') }}">
+            View results
+          </a>
         </article>
 
         <article class="training-card">
-          <span class="card-number">03 / IMPROVE</span>
-          <h3>Recommended lessons</h3>
-          <p>Revisit cybersecurity topics that need improvement.</p>
-          <span class="card-tag">Coming soon</span>
+          <span class="card-number">02 / PROGRESS</span>
+
+          <h3>Your progress</h3>
+
+          <p>
+            Track completed modules, remaining training,
+            previous scores, and overall performance.
+          </p>
+
+          <a class="button button-dark"
+             href="{{ url_for('results.progress_page') }}">
+            View progress
+          </a>
         </article>
 
       </div>
