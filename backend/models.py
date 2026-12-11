@@ -1,9 +1,11 @@
+
 """Defines database models for the Cybersecurity Training Website."""
 
-import sqlalchemy
 import flask_login
+import sqlalchemy
 
 from backend.database import db
+
 
 class User(flask_login.UserMixin, db.Model):
     """Represents a registered user or administrator."""
@@ -13,21 +15,15 @@ class User(flask_login.UserMixin, db.Model):
     user_id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.Text, nullable=False, unique=True)
     email = db.Column(db.Text, nullable=False, unique=True)
-    external_auth_id = db.Column(
-        db.Text, nullable=False, unique=True
-    )
-    role = db.Column(
-        db.Text, nullable=False, server_default="user"
-    )
+    external_auth_id = db.Column(db.Text, nullable=False, unique=True)
+    role = db.Column(db.Text, nullable=False, server_default="user")
     created_at = db.Column(
         db.DateTime,
         nullable=False,
         server_default=sqlalchemy.func.current_timestamp(),
     )
 
-    attempts = db.relationship(
-        "TrainingAttempt", back_populates="user"
-    )
+    attempts = db.relationship("TrainingAttempt", back_populates="user")
 
     __table_args__ = (
         db.CheckConstraint("role IN ('user', 'admin')"),
@@ -61,10 +57,12 @@ class TrainingModule(db.Model):
     )
 
     scenarios = db.relationship(
-        "TrainingScenario", back_populates="module"
+        "TrainingScenario",
+        back_populates="module",
     )
     attempts = db.relationship(
-        "TrainingAttempt", back_populates="module"
+        "TrainingAttempt",
+        back_populates="module",
     )
 
     __table_args__ = (
@@ -86,15 +84,14 @@ class TrainingScenario(db.Model):
     module_id = db.Column(
         db.Integer,
         db.ForeignKey(
-            "training_modules.module_id", ondelete="RESTRICT"
+            "training_modules.module_id",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
     prompt = db.Column(db.Text, nullable=False)
     explanation = db.Column(db.Text, nullable=False)
-    is_active = db.Column(
-        db.Integer, nullable=False, server_default="1"
-    )
+    is_active = db.Column(db.Integer, nullable=False, server_default="1")
     created_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -108,10 +105,12 @@ class TrainingScenario(db.Model):
     )
 
     module = db.relationship(
-        "TrainingModule", back_populates="scenarios"
+        "TrainingModule",
+        back_populates="scenarios",
     )
     answer_options = db.relationship(
-        "AnswerOption", back_populates="scenario"
+        "AnswerOption",
+        back_populates="scenario",
     )
 
     __table_args__ = (
@@ -130,20 +129,25 @@ class AnswerOption(db.Model):
     scenario_id = db.Column(
         db.Integer,
         db.ForeignKey(
-            "training_scenarios.scenario_id", ondelete="RESTRICT"
+            "training_scenarios.scenario_id",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
     answer_text = db.Column(db.Text, nullable=False)
     is_correct = db.Column(
-        db.Integer, nullable=False, server_default="0"
+        db.Integer,
+        nullable=False,
+        server_default="0",
     )
 
     scenario = db.relationship(
-        "TrainingScenario", back_populates="answer_options"
+        "TrainingScenario",
+        back_populates="answer_options",
     )
     responses = db.relationship(
-        "TrainingResponse", back_populates="selected_answer"
+        "TrainingResponse",
+        back_populates="selected_answer",
     )
 
     __table_args__ = (
@@ -174,7 +178,8 @@ class TrainingAttempt(db.Model):
     module_id = db.Column(
         db.Integer,
         db.ForeignKey(
-            "training_modules.module_id", ondelete="RESTRICT"
+            "training_modules.module_id",
+            ondelete="RESTRICT",
         ),
         nullable=False,
     )
@@ -186,15 +191,13 @@ class TrainingAttempt(db.Model):
     completed_at = db.Column(db.DateTime, nullable=True)
     score = db.Column(db.Float, nullable=True)
     completion_status = db.Column(
-        db.Text, nullable=False, server_default="in_progress"
+        db.Text,
+        nullable=False,
+        server_default="in_progress",
     )
 
-    user = db.relationship(
-        "User", back_populates="attempts"
-    )
-    module = db.relationship(
-        "TrainingModule", back_populates="attempts"
-    )
+    user = db.relationship("User", back_populates="attempts")
+    module = db.relationship("TrainingModule", back_populates="attempts")
     responses = db.relationship(
         "TrainingResponse",
         back_populates="attempt",
@@ -232,7 +235,8 @@ class TrainingResponse(db.Model):
     attempt_id = db.Column(
         db.Integer,
         db.ForeignKey(
-            "training_attempts.attempt_id", ondelete="CASCADE"
+            "training_attempts.attempt_id",
+            ondelete="CASCADE",
         ),
         nullable=False,
     )
@@ -246,10 +250,12 @@ class TrainingResponse(db.Model):
     )
 
     attempt = db.relationship(
-        "TrainingAttempt", back_populates="responses"
+        "TrainingAttempt",
+        back_populates="responses",
     )
     selected_answer = db.relationship(
-        "AnswerOption", back_populates="responses"
+        "AnswerOption",
+        back_populates="responses",
     )
 
     __table_args__ = (

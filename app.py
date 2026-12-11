@@ -1,3 +1,4 @@
+
 """Main application for the CIS 350 Cybersecurity Training Website."""
 
 import flask
@@ -11,15 +12,19 @@ from backend import results
 from backend import training
 from backend import url_reputation
 
+# Initialize the Flask application and load configuration.
 app = flask.Flask(__name__)
 app_config = config.get_config()
 app.config.from_object(app_config)
 
+# Require a secret key for session and CSRF protection.
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY must be configured.")
 
+# Enable CSRF protection.
 csrf = flask_wtf.CSRFProtect(app)
 
+# Initialize the database and backend services.
 database.DatabaseManager.init_app(app)
 auth.AuthenticationService.init_app(app)
 training.TrainingService.init_app(app)
@@ -35,4 +40,4 @@ def index() -> str:
 
 
 if __name__ == "__main__":
-    app.run(debug=False if app_config is config.ProductionConfig else None)
+    app.run(debug=app.config["DEBUG"])

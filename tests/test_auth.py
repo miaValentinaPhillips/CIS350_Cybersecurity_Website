@@ -2,12 +2,12 @@
 
 import datetime
 
-import pytest
 import flask
+import pytest
 from flask_wtf.csrf import CSRFProtect
 
-from backend import auth
 from backend import admin
+from backend import auth
 from backend import database
 from backend import models
 from backend import results

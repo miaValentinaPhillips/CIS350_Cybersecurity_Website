@@ -1,0 +1,8 @@
+line-length = 80
+target-version = "py310"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "TRY004", "PIE810"]
+
+[lint.isort]
+force-single-line = true
