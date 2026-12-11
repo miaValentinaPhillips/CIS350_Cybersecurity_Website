@@ -1,313 +1,324 @@
-// Add and Edit Scenario Function
 
-// This function connects the HTML form directly to the Python backend
+/**
+ * Adds a new training scenario or updates an existing scenario.
+ *
+ * @param {!Event} event The scenario form submission event.
+ * @return {!Promise<void>}
+ */
 async function addScenario(event) {
+  event.preventDefault();
 
-    // Prevents the form from automatically refreshing page
-    event.preventDefault();
+  const submitButton = document.getElementById('submit-button');
 
-    // Prevents the administrator from submitting twice
-    const submitButton = document.getElementById("submit-button");
+  if (submitButton.disabled) {
+    return;
+  }
 
-    if (submitButton.disabled) {
-        return;
+  submitButton.disabled = true;
+
+  try {
+    const scenarioId = document.getElementById(
+        'editing-scenario-id').value;
+
+    const question = document.getElementById('prompt').value;
+    const explanation = document.getElementById('explanation').value;
+    const moduleId = document.getElementById('module').value;
+    const correct = document.getElementById('correct-answer').value;
+
+    const answers = [
+      document.getElementById('answer1'),
+      document.getElementById('answer2'),
+      ...document.querySelectorAll('#additional-answers input'),
+    ];
+
+    const scenario = {
+      prompt: question.trim(),
+      explanation: explanation.trim(),
+      answer_options: answers.map((answer, index) => ({
+        answer_text: answer.value.trim(),
+        is_correct: Number(correct) === index + 1,
+      })),
+    };
+
+    // The module ID is only required when creating a scenario.
+    if (!scenarioId) {
+      scenario.module_id = Number(moduleId);
     }
 
-    submitButton.disabled = true;
+    const endpoint = scenarioId
+      ? '/api/admin/scenarios/' + scenarioId
+      : '/api/admin/scenarios';
 
-    try {
+    const method = scenarioId ? 'PUT' : 'POST';
 
-        // Retrieves the scenario ID when editing
-        const scenarioId = document.getElementById(
-            "editing-scenario-id"
-        ).value;
+    const response = await fetch(endpoint, {
+      method: method,
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector(
+            'meta[name="csrf-token"]').content,
+      },
+      body: JSON.stringify(scenario),
+    });
 
-        // Gets the information input by the administrator
-        const question = document.getElementById("prompt").value;
-        const explanation = document.getElementById("explanation").value;
-        const module = document.getElementById("module").value;
-        const correct = document.getElementById("correct-answer").value;
-
-        // Retrieves all available answer options
-        const answers = [
-            document.getElementById("answer1"),
-            document.getElementById("answer2"),
-            ...document.querySelectorAll("#additional-answers input")
-        ];
-
-        // Organizes the information into the format needed by admin.py
-        const scenario = {
-            prompt: question.trim(),
-            explanation: explanation.trim(),
-            answer_options: answers.map((answer, index) => ({
-                answer_text: answer.value.trim(),
-                is_correct: Number(correct) === index + 1
-            }))
-        };
-
-        // The module ID is only needed when adding a scenario
-        if (!scenarioId) {
-            scenario.module_id = Number(module);
-        }
-
-        // Determines whether to add or edit a scenario
-        const endpoint = scenarioId
-            ? "/api/admin/scenarios/" + scenarioId
-            : "/api/admin/scenarios";
-
-        const method = scenarioId ? "PUT" : "POST";
-
-        // Fetch is used to send the scenario information to Python
-        // Await waits for Python to respond
-        // The CSRF token is included for security
-
-        const response = await fetch(endpoint, {
-            method: method,
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": document.querySelector(
-                    'meta[name="csrf-token"]'
-                ).content
-            },
-
-            // Converts the scenario information to JSON
-            body: JSON.stringify(scenario)
-        });
-
-        const result = await response.json().catch(() => ({}));
-
-        // Checks if the scenario was saved successfully
-        if (response.ok && !response.redirected) {
-
-            alert(
-                scenarioId
-                    ? "Scenario edited successfully!"
-                    : "Scenario added successfully!"
-            );
-
-            // Refreshes the page to display the updated scenarios
-            location.reload();
-
-        } else {
-            alert(result.error || "Unable to save scenario.");
-        }
-
-    } catch (error) {
-        console.error(error);
-        alert("Unable to connect to the server.");
-    } finally {
-        submitButton.disabled = false;
+    if (response.redirected || response.status === 401) {
+      alert('Your session has expired. Please sign in again.');
+      return;
     }
+
+    if (response.status === 403) {
+      alert('You do not have permission to manage scenarios.');
+      return;
+    }
+
+    const result = await response.json().catch(() => ({}));
+
+    if (response.ok) {
+      alert(
+          scenarioId
+            ? 'Scenario edited successfully!'
+            : 'Scenario added successfully!');
+
+      location.reload();
+    } else {
+      alert(result.error || 'Unable to save scenario.');
+    }
+  } catch (error) {
+    console.error('Unable to save scenario:', error);
+    alert('Unable to connect to the server.');
+  } finally {
+    submitButton.disabled = false;
+  }
 }
 
 
-// Add Answer Option Function
+/**
+ * Adds another answer option to the scenario form.
+ *
+ * @param {string=} answerText The initial answer text.
+ */
+function addAnswerOption(answerText = '') {
+  const container = document.getElementById('additional-answers');
+  const correctAnswer = document.getElementById('correct-answer');
 
-// Allows the administrators to add more than two answer options
-function addAnswerOption(answerText = "") {
+  const answerNumber = container.querySelectorAll('input').length + 3;
 
-    const container = document.getElementById("additional-answers");
-    const correctAnswer = document.getElementById("correct-answer");
+  const field = document.createElement('div');
+  field.className = 'admin-form-field';
 
-    const answerNumber =
-        container.querySelectorAll("input").length + 3;
+  const label = document.createElement('label');
+  label.htmlFor = 'answer' + answerNumber;
+  label.textContent = 'Answer Option ' + answerNumber + ':';
 
-    const label = document.createElement("label");
-    label.htmlFor = "answer" + answerNumber;
-    label.textContent = "Answer Option " + answerNumber + ": ";
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = 'answer' + answerNumber;
+  input.value = answerText;
+  input.required = true;
 
-    const input = document.createElement("input");
-    input.type = "text";
-    input.id = "answer" + answerNumber;
-    input.value = answerText;
-    input.required = true;
+  field.appendChild(label);
+  field.appendChild(input);
+  container.appendChild(field);
 
-    container.appendChild(label);
-    container.appendChild(input);
-    container.appendChild(document.createElement("br"));
-    container.appendChild(document.createElement("br"));
+  // Add the new answer to the correct-answer dropdown.
+  const option = document.createElement('option');
+  option.value = String(answerNumber);
+  option.textContent = 'Option ' + answerNumber;
 
-    // Adds the new answer to the correct answer dropdown
-    const option = document.createElement("option");
-    option.value = String(answerNumber);
-    option.textContent = "Option " + answerNumber;
-
-    correctAnswer.appendChild(option);
+  correctAnswer.appendChild(option);
 }
 
 
-// Removes the last answer option function
+/**
+ * Removes the last additional answer option.
+ *
+ * The currently correct answer cannot be removed until another
+ * answer has been selected as correct.
+ */
 function removeAnswerOption() {
+  const container = document.getElementById('additional-answers');
+  const correctAnswer = document.getElementById('correct-answer');
 
-    const container = document.getElementById(
-        "additional-answers"
-    );
+  const inputs = container.querySelectorAll('input');
 
-    const correctAnswer = document.getElementById(
-        "correct-answer"
-    );
+  if (inputs.length === 0) {
+    return;
+  }
 
-    const inputs = container.querySelectorAll("input");
+  const answerNumber = inputs.length + 2;
 
-    if (inputs.length === 0) {
-        return;
-    }
+  if (correctAnswer.value === String(answerNumber)) {
+    alert(
+        'Please select another correct answer before removing ' +
+        'this option.');
+    return;
+  }
 
-    const answerNumber = inputs.length + 2;
+  correctAnswer.remove(correctAnswer.options.length - 1);
 
-    if (correctAnswer.value === String(answerNumber)) {
-        correctAnswer.value = "1";
-    }
-
-    correctAnswer.remove(correctAnswer.options.length - 1);
-
-    // Removes the label, input, and two line breaks
-    for (let index = 0; index < 4; index++) {
-        container.lastElementChild.remove();
-    }
+  container.lastElementChild.remove();
 }
 
 
-// Edit Scenario Function
-
-// Retrieves an existing scenario and fills in the form
+/**
+ * Retrieves an existing scenario and populates the editing form.
+ *
+ * @param {number} id The scenario identifier.
+ * @return {!Promise<void>}
+ */
 async function editScenario(id) {
+  try {
+    const response = await fetch('/api/admin/scenarios/' + id, {
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
 
-    try {
-
-        const response = await fetch(
-            "/api/admin/scenarios/" + id
-        );
-
-        if (!response.ok || response.redirected) {
-            alert("Unable to retrieve scenario.");
-            return;
-        }
-
-        const scenario = await response.json();
-
-        // Resets the form before loading existing information
-        cancelEdit();
-
-        // Stores the ID of the scenario being edited
-        document.getElementById("editing-scenario-id").value =
-            scenario.scenario_id;
-
-        // Fills the form with existing scenario information
-        document.getElementById("module").value =
-            scenario.module_id;
-
-        document.getElementById("prompt").value =
-            scenario.prompt;
-
-        document.getElementById("explanation").value =
-            scenario.explanation;
-
-        // Loads the existing answer options
-        scenario.answer_options.forEach((answer, index) => {
-
-            if (index < 2) {
-                document.getElementById(
-                    "answer" + (index + 1)
-                ).value = answer.answer_text;
-
-            } else {
-                addAnswerOption(answer.answer_text);
-            }
-
-            if (answer.is_correct) {
-                document.getElementById("correct-answer").value =
-                    String(index + 1);
-            }
-        });
-
-        // Prevents moving the scenario to another module
-        document.getElementById("module").disabled = true;
-
-        // Updates the form when editing
-        document.getElementById("form-heading").textContent =
-            "Edit Training Scenario";
-
-        document.getElementById("submit-button").textContent =
-            "Save Changes";
-
-        document.getElementById("cancel-edit").hidden = false;
-
-        // Scrolls to the editing form
-        document.getElementById("add-scenario-form").scrollIntoView({
-            behavior: "smooth"
-        });
-
-    } catch (error) {
-        console.error(error);
-        alert("Unable to retrieve scenario information.");
+    if (response.redirected || response.status === 401) {
+      alert('Your session has expired. Please sign in again.');
+      return;
     }
+
+    if (response.status === 403) {
+      alert('You do not have permission to manage scenarios.');
+      return;
+    }
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+
+      alert(result.error || 'Unable to retrieve scenario.');
+      return;
+    }
+
+    const scenario = await response.json();
+
+    // Reset the form before loading the existing scenario.
+    cancelEdit();
+
+    document.getElementById('editing-scenario-id').value =
+        scenario.scenario_id;
+
+    document.getElementById('module').value =
+        scenario.module_id;
+
+    document.getElementById('prompt').value =
+        scenario.prompt;
+
+    document.getElementById('explanation').value =
+        scenario.explanation;
+
+    // Populate the existing answer options.
+    scenario.answer_options.forEach((answer, index) => {
+      if (index < 2) {
+        document.getElementById('answer' + (index + 1)).value =
+            answer.answer_text;
+      } else {
+        addAnswerOption(answer.answer_text);
+      }
+
+      if (answer.is_correct) {
+        document.getElementById('correct-answer').value =
+            String(index + 1);
+      }
+    });
+
+    // Prevent moving an existing scenario to another module.
+    document.getElementById('module').disabled = true;
+
+    document.getElementById('form-heading').textContent =
+        'Edit Training Scenario';
+
+    document.getElementById('submit-button').textContent =
+        'Save Changes';
+
+    document.getElementById('cancel-edit').hidden = false;
+
+    document.getElementById('add-scenario-form').scrollIntoView({
+      behavior: 'smooth',
+    });
+
+    document.getElementById('prompt').focus();
+  } catch (error) {
+    console.error('Unable to retrieve scenario:', error);
+    alert('Unable to retrieve scenario information.');
+  }
 }
 
 
-// Cancel Edit Function
-
-// Resets the form and returns to adding scenarios
+/**
+ * Resets the scenario form and exits editing mode.
+ */
 function cancelEdit() {
+  document.getElementById('add-scenario-form').reset();
 
-    document.getElementById("add-scenario-form").reset();
+  document.getElementById('editing-scenario-id').value = '';
 
-    document.getElementById("editing-scenario-id").value = "";
+  document.getElementById('additional-answers').replaceChildren();
 
-    document.getElementById("additional-answers").replaceChildren();
+  const correctAnswer = document.getElementById('correct-answer');
 
-    const correctAnswer = document.getElementById("correct-answer");
+  while (correctAnswer.options.length > 2) {
+    correctAnswer.remove(2);
+  }
 
-    while (correctAnswer.options.length > 2) {
-        correctAnswer.remove(2);
-    }
+  correctAnswer.value = '1';
 
-    correctAnswer.value = "1";
+  document.getElementById('module').disabled = false;
 
-    document.getElementById("module").disabled = false;
+  document.getElementById('form-heading').textContent =
+      'Add Training Scenario';
 
-    document.getElementById("form-heading").textContent =
-        "Add Training Scenario";
+  document.getElementById('submit-button').textContent =
+      'Add Scenario';
 
-    document.getElementById("submit-button").textContent =
-        "Add Scenario";
-
-    document.getElementById("cancel-edit").hidden = true;
+  document.getElementById('cancel-edit').hidden = true;
 }
 
 
-// Delete Scenario Function
+/**
+ * Requests confirmation and deletes an existing training scenario.
+ *
+ * @param {number} id The scenario identifier.
+ * @return {!Promise<void>}
+ */
 async function deleteScenario(id) {
+  if (!confirm('Are you sure you want to delete this scenario?')) {
+    return;
+  }
 
-    // Asks the administrator to confirm deletion of the scenario
-    if (confirm("Are you sure you want to delete this scenario?")) {
+  try {
+    const response = await fetch('/api/admin/scenarios/' + id, {
+      method: 'DELETE',
+      headers: {
+        'Accept': 'application/json',
+        'X-CSRFToken': document.querySelector(
+            'meta[name="csrf-token"]').content,
+      },
+    });
 
-        try {
-
-            // Sends the scenario ID to Python backend
-            let response = await fetch("/api/admin/scenarios/" + id, {
-                method: "DELETE",
-                headers: {
-                    "X-CSRFToken": document.querySelector(
-                        'meta[name="csrf-token"]'
-                    ).content
-                }
-            });
-
-            // Checks if the scenario was deleted successfully
-            if (response.ok && !response.redirected) {
-                alert("Scenario deleted successfully!");
-                location.reload();
-
-            } else {
-                const result = await response.json().catch(() => ({}));
-
-                alert(result.error || "Unable to delete scenario.");
-            }
-
-        } catch (error) {
-            console.error(error);
-            alert("Unable to connect to the server.");
-        }
+    if (response.redirected || response.status === 401) {
+      alert('Your session has expired. Please sign in again.');
+      return;
     }
+
+    if (response.status === 403) {
+      alert('You do not have permission to manage scenarios.');
+      return;
+    }
+
+    if (response.ok) {
+      alert('Scenario deleted successfully!');
+      location.reload();
+    } else {
+      const result = await response.json().catch(() => ({}));
+
+      alert(result.error || 'Unable to delete scenario.');
+    }
+  } catch (error) {
+    console.error('Unable to delete scenario:', error);
+    alert('Unable to connect to the server.');
+  }
 }
+

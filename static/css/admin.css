@@ -1,0 +1,133 @@
+
+.admin-page {
+  padding-block: 2rem 4rem;
+}
+
+.admin-section {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.admin-section h2 {
+  margin-bottom: 1.5rem;
+}
+
+.scenario-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.admin-form-field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scenario-form label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.scenario-form input[type="text"],
+.scenario-form select,
+.scenario-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+
+.scenario-form textarea {
+  resize: vertical;
+}
+
+.scenario-form select:disabled {
+  background: var(--paper);
+  color: var(--muted);
+}
+
+.answer-fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.answer-fieldset legend {
+  padding-inline: 0.5rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#additional-answers {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-page [hidden] {
+  display: none;
+}
+
+.admin-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.scenario-table-container {
+  overflow-x: auto;
+}
+
+.scenario-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.scenario-table caption {
+  padding-bottom: 1rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.scenario-table th,
+.scenario-table td {
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.scenario-table thead th {
+  background: var(--ink);
+  color: white;
+}
+
+.scenario-table tbody tr:nth-child(even) {
+  background: var(--paper);
+}
+
+@media (max-width: 600px) {
+  .admin-section {
+    padding: 1rem;
+  }
+
+  .admin-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
