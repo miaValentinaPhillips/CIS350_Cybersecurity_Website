@@ -11,7 +11,6 @@ import sqlalchemy
 from sqlalchemy import engine
 from sqlalchemy import pool
 
-
 db = flask_sqlalchemy.SQLAlchemy()
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent

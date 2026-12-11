@@ -123,7 +123,7 @@ class AdministratorService:
             raise ValueError("Scenario explanation is required.")
 
         if not isinstance(answer_options, list):
-            raise ValueError("Answer options must be a list.")
+            raise TypeError("Answer options must be a list.")
 
         if len(answer_options) < 2:
             raise ValueError(
@@ -135,7 +135,7 @@ class AdministratorService:
 
         for option in answer_options:
             if not isinstance(option, dict):
-                raise ValueError("Invalid answer option.")
+                raise TypeError("Invalid answer option.")
 
             answer_text = option.get("answer_text")
             is_correct = option.get("is_correct")
@@ -536,7 +536,7 @@ def add_scenario() -> flask.Response | tuple[flask.Response, int]:
             AdministratorService.serialize_scenario(scenario)
         ), 201
 
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         return flask.jsonify({"error": str(error)}), 400
 
     except exc.IntegrityError:
@@ -578,7 +578,7 @@ def edit_scenario(
             AdministratorService.serialize_scenario(scenario)
         )
 
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         return flask.jsonify({"error": str(error)}), 400
 
     except exc.IntegrityError:

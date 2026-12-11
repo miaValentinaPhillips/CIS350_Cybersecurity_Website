@@ -49,10 +49,11 @@ class URLReputationService:
             The validated URL.
 
         Raises:
+            TypeError: If the URL is not a string.
             ValueError: If the URL is invalid or unsupported.
         """
         if not isinstance(url, str):
-            raise ValueError("URL must be a string.")
+            raise TypeError("URL must be a string.")
 
         url = url.strip()
 
@@ -95,9 +96,7 @@ class URLReputationService:
 
         if (
             hostname == "localhost"
-            or hostname.endswith(".localhost")
-            or hostname.endswith(".local")
-            or hostname.endswith(".internal")
+            or hostname.endswith((".localhost", ".local", ".internal"))
         ):
             raise ValueError("Private and local URLs are prohibited.")
 
@@ -209,6 +208,7 @@ class URLReputationService:
             A dictionary containing reputation statistics and guidance.
 
         Raises:
+            TypeError: If the submitted URL is not a string.
             ValueError: If the submitted URL is invalid.
             URLReputationError: If the external service fails.
         """
@@ -373,7 +373,7 @@ def check_url_reputation():
 
         return flask.jsonify(result)
 
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         return flask.jsonify({
             "error": str(error),
         }), 400

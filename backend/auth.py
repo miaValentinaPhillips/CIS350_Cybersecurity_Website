@@ -14,7 +14,6 @@ from sqlalchemy import exc
 from backend import database
 from backend import models
 
-
 login_manager = flask_login.LoginManager()
 oauth = flask_client.OAuth()
 

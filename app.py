@@ -12,7 +12,6 @@ from backend import results
 from backend import training
 from backend import url_reputation
 
-
 # Initialize the Flask application and load configuration.
 app = flask.Flask(__name__)
 app_config = config.get_config()

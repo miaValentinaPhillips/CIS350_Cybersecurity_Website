@@ -6,7 +6,6 @@ import pathlib
 
 import dotenv
 
-
 # Load environment variables from the local .env file.
 dotenv.load_dotenv()
 
