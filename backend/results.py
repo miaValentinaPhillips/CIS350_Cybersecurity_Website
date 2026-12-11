@@ -1,5 +1,8 @@
 """Manages training results, progress, and performance history."""
 
+import collections
+from typing import Any
+
 import flask
 import flask_login
 
@@ -86,7 +89,8 @@ class ResultsService:
             A list of incorrect training responses.
         """
         return [
-            response for response in attempt.responses
+            response
+            for response in attempt.responses
             if response.is_correct == 0
         ]
 
@@ -103,7 +107,8 @@ class ResultsService:
             Average percentage score, or None if no scores exist.
         """
         scores = [
-            attempt.score for attempt in attempts
+            attempt.score
+            for attempt in attempts
             if attempt.score is not None
         ]
 
@@ -125,18 +130,27 @@ class ResultsService:
             Highest percentage score, or None if no scores exist.
         """
         scores = [
-            attempt.score for attempt in attempts
+            attempt.score
+            for attempt in attempts
             if attempt.score is not None
         ]
 
         return max(scores) if scores else None
 
     @staticmethod
-    def get_module_progress(user_id: int) -> list[dict]:
+    def get_module_progress(user_id: int) -> list[dict[str, Any]]:
+        """Retrieves module progress for the specified user."""
+        attempts = ResultsService.get_completed_attempts(user_id)
+        return ResultsService._build_module_progress(attempts)
+
+    @staticmethod
+    def _build_module_progress(
+        attempts: list[models.TrainingAttempt],
+    ) -> list[dict[str, Any]]:
         """Retrieves the user's progress for each training module.
 
         Args:
-            user_id: Authenticated user identifier.
+            attempts: Completed attempts for one user, newest first.
 
         Returns:
             A list containing module completion and score information.
@@ -147,15 +161,16 @@ class ResultsService:
 
         modules = db.session.execute(statement).scalars().all()
 
-        attempts = ResultsService.get_completed_attempts(user_id)
+        attempts_by_module: dict[int, list[models.TrainingAttempt]] = (
+            collections.defaultdict(list)
+        )
+        for attempt in attempts:
+            attempts_by_module[attempt.module_id].append(attempt)
 
         progress = []
 
         for module in modules:
-            module_attempts = [
-                attempt for attempt in attempts
-                if attempt.module_id == module.module_id
-            ]
+            module_attempts = attempts_by_module[module.module_id]
 
             progress.append({
                 "module_id": module.module_id,
@@ -183,7 +198,7 @@ class ResultsService:
         return progress
 
     @staticmethod
-    def get_user_progress(user_id: int) -> dict:
+    def get_user_progress(user_id: int) -> dict[str, Any]:
         """Calculates overall training progress for a user.
 
         Args:
@@ -192,11 +207,8 @@ class ResultsService:
         Returns:
             A dictionary containing completion and performance data.
         """
-        module_progress = ResultsService.get_module_progress(
-            user_id
-        )
-
         attempts = ResultsService.get_completed_attempts(user_id)
+        module_progress = ResultsService._build_module_progress(attempts)
 
         total_modules = len(module_progress)
 
@@ -233,7 +245,7 @@ class ResultsService:
     @staticmethod
     def serialize_result(
         attempt: models.TrainingAttempt,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Converts a completed attempt into displayable data.
 
         Args:
@@ -276,7 +288,7 @@ class ResultsService:
     @staticmethod
     def serialize_incorrect_response(
         response: models.TrainingResponse,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Prepares an incorrect response for user review.
 
         Args:
@@ -316,7 +328,7 @@ class ResultsService:
 
 @results_blueprint.route("/results", methods=["GET"])
 @flask_login.login_required
-def results_page():
+def results_page() -> str:
     """Displays the user's completed training results."""
     attempts = ResultsService.get_completed_attempts(
         flask_login.current_user.user_id
@@ -335,7 +347,7 @@ def results_page():
 
 @results_blueprint.route("/api/results", methods=["GET"])
 @flask_login.login_required
-def get_results():
+def get_results() -> flask.Response:
     """Returns the user's completed training results as JSON."""
     attempts = ResultsService.get_completed_attempts(
         flask_login.current_user.user_id
@@ -352,7 +364,7 @@ def get_results():
     methods=["GET"],
 )
 @flask_login.login_required
-def get_result(attempt_id: int):
+def get_result(attempt_id: int) -> flask.Response:
     """Returns a specific completed training result."""
     attempt = ResultsService.get_result(
         attempt_id,
@@ -369,7 +381,7 @@ def get_result(attempt_id: int):
     methods=["GET"],
 )
 @flask_login.login_required
-def get_incorrect_answers(attempt_id: int):
+def get_incorrect_answers(attempt_id: int) -> flask.Response:
     """Returns incorrectly answered scenarios for review."""
     attempt = ResultsService.get_result(
         attempt_id,
@@ -386,7 +398,7 @@ def get_incorrect_answers(attempt_id: int):
 
 @results_blueprint.route("/progress", methods=["GET"])
 @flask_login.login_required
-def progress_page():
+def progress_page() -> str:
     """Displays the user's overall training progress."""
     progress = ResultsService.get_user_progress(
         flask_login.current_user.user_id
@@ -400,7 +412,7 @@ def progress_page():
 
 @results_blueprint.route("/api/progress", methods=["GET"])
 @flask_login.login_required
-def get_progress():
+def get_progress() -> flask.Response:
     """Returns the user's overall training progress as JSON."""
     progress = ResultsService.get_user_progress(
         flask_login.current_user.user_id

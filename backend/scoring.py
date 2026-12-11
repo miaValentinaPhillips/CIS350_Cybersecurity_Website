@@ -1,3 +1,4 @@
+
 """Handles answer evaluation and training score calculations."""
 
 from collections.abc import Sequence
@@ -27,7 +28,8 @@ class ScoringService:
                 the selected answer does not belong to the scenario.
         """
         correct_answers = [
-            answer for answer in scenario.answer_options
+            answer
+            for answer in scenario.answer_options
             if answer.is_correct == 1
         ]
 
@@ -62,23 +64,17 @@ class ScoringService:
             ValueError: If the question or answer counts are invalid.
         """
         if total_questions <= 0:
-            raise ValueError(
-                "Total questions must be greater than zero."
-            )
+            raise ValueError("Total questions must be greater than zero.")
 
         if correct_answers < 0:
-            raise ValueError(
-                "Correct answer count cannot be negative."
-            )
+            raise ValueError("Correct answer count cannot be negative.")
 
         if correct_answers > total_questions:
             raise ValueError(
                 "Correct answers cannot exceed total questions."
             )
 
-        return round(
-            (correct_answers / total_questions) * 100, 2
-        )
+        return round((correct_answers / total_questions) * 100, 2)
 
     @staticmethod
     def count_correct_answers(
@@ -92,9 +88,7 @@ class ScoringService:
         Returns:
             Number of correctly answered questions.
         """
-        return sum(
-            response.is_correct == 1 for response in responses
-        )
+        return sum(response.is_correct == 1 for response in responses)
 
     @staticmethod
     def count_incorrect_answers(
@@ -108,9 +102,7 @@ class ScoringService:
         Returns:
             Number of incorrectly answered questions.
         """
-        return sum(
-            response.is_correct == 0 for response in responses
-        )
+        return sum(response.is_correct == 0 for response in responses)
 
     @staticmethod
     def calculate_attempt_score(
@@ -127,18 +119,14 @@ class ScoringService:
             Percentage score for the completed training attempt.
 
         Raises:
-            ValueError: If the training attempt is incomplete or
-                contains duplicate responses.
+            ValueError: If the question count is invalid, the training
+                attempt is incomplete, or duplicate responses exist.
         """
         if total_questions <= 0:
-            raise ValueError(
-                "Total questions must be greater than zero."
-            )
+            raise ValueError("Total questions must be greater than zero.")
 
         if len(responses) != total_questions:
-            raise ValueError(
-                "All training questions must be answered."
-            )
+            raise ValueError("All training questions must be answered.")
 
         scenario_ids = {
             response.scenario_id for response in responses
@@ -149,9 +137,7 @@ class ScoringService:
                 "Duplicate scenario responses are not allowed."
             )
 
-        correct_answers = ScoringService.count_correct_answers(
-            responses
-        )
+        correct_answers = ScoringService.count_correct_answers(responses)
 
         return ScoringService.calculate_score(
             correct_answers,
@@ -171,6 +157,10 @@ class ScoringService:
 
         Returns:
             Completion percentage between 0 and 100.
+
+        Raises:
+            ValueError: If the question count is not positive or the
+                answered question count is outside the valid range.
         """
         return ScoringService.calculate_score(
             answered_questions,

@@ -1,9 +1,12 @@
 """Manages administrative training content operations."""
 
 import datetime
+from typing import Any
 
 import flask
 from sqlalchemy import exc
+from sqlalchemy import update
+from werkzeug import exceptions
 
 from backend import auth
 from backend import database
@@ -86,7 +89,7 @@ class AdministratorService:
         module_id: int,
         prompt: str,
         explanation: str,
-        answer_options: list[dict],
+        answer_options: list[dict[str, Any]],
     ) -> None:
         """Validates scenario information and answer options.
 
@@ -196,7 +199,7 @@ class AdministratorService:
         module_id: int,
         prompt: str,
         explanation: str,
-        answer_options: list[dict],
+        answer_options: list[dict[str, Any]],
     ) -> models.TrainingScenario:
         """Constructs a scenario and its associated answer options.
 
@@ -231,7 +234,7 @@ class AdministratorService:
         module_id: int,
         prompt: str,
         explanation: str,
-        answer_options: list[dict],
+        answer_options: list[dict[str, Any]],
     ) -> models.TrainingScenario:
         """Creates and stores a new training scenario.
 
@@ -244,27 +247,36 @@ class AdministratorService:
         Returns:
             The newly created training scenario.
         """
-        AdministratorService.validate_scenario(
-            module_id,
-            prompt,
-            explanation,
-            answer_options,
-        )
-
-        AdministratorService.ensure_module_editable(module_id)
-
-        scenario = AdministratorService.build_scenario(
-            module_id,
-            prompt,
-            explanation,
-            answer_options,
-        )
-
         try:
+            if type(module_id) is not int or module_id <= 0:
+                raise ValueError("Invalid training module identifier.")
+            # Serialize content changes with SQLite training writes.
+            db.session.execute(
+                update(models.TrainingModule)
+                .where(models.TrainingModule.module_id == module_id)
+                .values(module_name=models.TrainingModule.module_name)
+                .execution_options(synchronize_session=False)
+            )
+            AdministratorService.validate_scenario(
+                module_id,
+                prompt,
+                explanation,
+                answer_options,
+            )
+
+            AdministratorService.ensure_module_editable(module_id)
+
+            scenario = AdministratorService.build_scenario(
+                module_id,
+                prompt,
+                explanation,
+                answer_options,
+            )
+
             db.session.add(scenario)
             db.session.commit()
 
-        except exc.SQLAlchemyError:
+        except (ValueError, exc.SQLAlchemyError, exceptions.HTTPException):
             db.session.rollback()
             raise
 
@@ -275,7 +287,7 @@ class AdministratorService:
         scenario_id: int,
         prompt: str,
         explanation: str,
-        answer_options: list[dict],
+        answer_options: list[dict[str, Any]],
     ) -> models.TrainingScenario:
         """Replaces a scenario while preserving historical content.
 
@@ -291,30 +303,43 @@ class AdministratorService:
         Raises:
             ValueError: If the scenario cannot be edited.
         """
-        scenario = AdministratorService.get_scenario(scenario_id)
-
-        if scenario.is_active != 1:
-            raise ValueError("Inactive scenarios cannot be edited.")
-
-        AdministratorService.validate_scenario(
-            scenario.module_id,
-            prompt,
-            explanation,
-            answer_options,
-        )
-
-        AdministratorService.ensure_module_editable(
-            scenario.module_id
-        )
-
-        replacement = AdministratorService.build_scenario(
-            scenario.module_id,
-            prompt,
-            explanation,
-            answer_options,
-        )
-
         try:
+            # Serialize content changes with SQLite training writes.
+            db.session.execute(
+                update(models.TrainingModule)
+                .where(
+                    models.TrainingModule.module_id == db.select(
+                        models.TrainingScenario.module_id
+                    ).where(
+                        models.TrainingScenario.scenario_id == scenario_id
+                    ).scalar_subquery()
+                )
+                .values(module_name=models.TrainingModule.module_name)
+                .execution_options(synchronize_session=False)
+            )
+            scenario = AdministratorService.get_scenario(scenario_id)
+
+            if scenario.is_active != 1:
+                raise ValueError("Inactive scenarios cannot be edited.")
+
+            AdministratorService.validate_scenario(
+                scenario.module_id,
+                prompt,
+                explanation,
+                answer_options,
+            )
+
+            AdministratorService.ensure_module_editable(
+                scenario.module_id
+            )
+
+            replacement = AdministratorService.build_scenario(
+                scenario.module_id,
+                prompt,
+                explanation,
+                answer_options,
+            )
+
             scenario.is_active = 0
 
             scenario.updated_at = datetime.datetime.now(
@@ -324,7 +349,7 @@ class AdministratorService:
             db.session.add(replacement)
             db.session.commit()
 
-        except exc.SQLAlchemyError:
+        except (ValueError, exc.SQLAlchemyError, exceptions.HTTPException):
             db.session.rollback()
             raise
 
@@ -340,25 +365,38 @@ class AdministratorService:
         Raises:
             ValueError: If the scenario cannot be deactivated.
         """
-        scenario = AdministratorService.get_scenario(scenario_id)
+        try:
+            # Serialize content changes with SQLite training writes.
+            db.session.execute(
+                update(models.TrainingModule)
+                .where(
+                    models.TrainingModule.module_id == db.select(
+                        models.TrainingScenario.module_id
+                    ).where(
+                        models.TrainingScenario.scenario_id == scenario_id
+                    ).scalar_subquery()
+                )
+                .values(module_name=models.TrainingModule.module_name)
+                .execution_options(synchronize_session=False)
+            )
+            scenario = AdministratorService.get_scenario(scenario_id)
 
-        if scenario.is_active != 1:
-            raise ValueError("Scenario is already inactive.")
+            if scenario.is_active != 1:
+                raise ValueError("Scenario is already inactive.")
 
-        AdministratorService.ensure_module_editable(
-            scenario.module_id
-        )
-
-        active_scenarios = AdministratorService.get_scenarios(
-            scenario.module_id
-        )
-
-        if len(active_scenarios) <= 1:
-            raise ValueError(
-                "A training module must retain an active scenario."
+            AdministratorService.ensure_module_editable(
+                scenario.module_id
             )
 
-        try:
+            active_scenarios = AdministratorService.get_scenarios(
+                scenario.module_id
+            )
+
+            if len(active_scenarios) <= 1:
+                raise ValueError(
+                    "A training module must retain an active scenario."
+                )
+
             scenario.is_active = 0
 
             scenario.updated_at = datetime.datetime.now(
@@ -367,14 +405,14 @@ class AdministratorService:
 
             db.session.commit()
 
-        except exc.SQLAlchemyError:
+        except (ValueError, exc.SQLAlchemyError, exceptions.HTTPException):
             db.session.rollback()
             raise
 
     @staticmethod
     def serialize_scenario(
         scenario: models.TrainingScenario,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Prepares complete scenario information for administrators.
 
         Args:
@@ -413,7 +451,7 @@ class AdministratorService:
 
 @admin_blueprint.route("/admin", methods=["GET"])
 @auth.admin_required
-def admin_dashboard():
+def admin_dashboard() -> str:
     """Displays the administrator dashboard."""
     scenarios = AdministratorService.get_scenarios()
 
@@ -438,7 +476,7 @@ def admin_dashboard():
     methods=["GET"],
 )
 @auth.admin_required
-def get_scenarios():
+def get_scenarios() -> flask.Response:
     """Returns training scenarios for administration."""
     module_id = flask.request.args.get("module_id", type=int)
 
@@ -463,7 +501,7 @@ def get_scenarios():
     methods=["GET"],
 )
 @auth.admin_required
-def get_scenario(scenario_id: int):
+def get_scenario(scenario_id: int) -> flask.Response:
     """Returns a specific training scenario."""
     scenario = AdministratorService.get_scenario(scenario_id)
 
@@ -477,7 +515,7 @@ def get_scenario(scenario_id: int):
     methods=["POST"],
 )
 @auth.admin_required
-def add_scenario():
+def add_scenario() -> flask.Response | tuple[flask.Response, int]:
     """Creates a new training scenario."""
     data = flask.request.get_json(silent=True)
 
@@ -506,13 +544,20 @@ def add_scenario():
             "error": "Scenario conflicts with existing records.",
         }), 409
 
+    except exc.SQLAlchemyError:
+        db.session.rollback()
+        flask.current_app.logger.exception("Scenario operation failed.")
+        return flask.jsonify({"error": "Scenario operation failed."}), 500
+
 
 @admin_blueprint.route(
     "/api/admin/scenarios/<int:scenario_id>",
     methods=["PUT"],
 )
 @auth.admin_required
-def edit_scenario(scenario_id: int):
+def edit_scenario(
+    scenario_id: int,
+) -> flask.Response | tuple[flask.Response, int]:
     """Updates an existing training scenario."""
     data = flask.request.get_json(silent=True)
 
@@ -541,13 +586,20 @@ def edit_scenario(scenario_id: int):
             "error": "Scenario update conflicts with existing records.",
         }), 409
 
+    except exc.SQLAlchemyError:
+        db.session.rollback()
+        flask.current_app.logger.exception("Scenario operation failed.")
+        return flask.jsonify({"error": "Scenario operation failed."}), 500
+
 
 @admin_blueprint.route(
     "/api/admin/scenarios/<int:scenario_id>",
     methods=["DELETE"],
 )
 @auth.admin_required
-def delete_scenario(scenario_id: int):
+def delete_scenario(
+    scenario_id: int,
+) -> flask.Response | tuple[flask.Response, int]:
     """Deactivates an existing training scenario."""
     try:
         AdministratorService.delete_scenario(scenario_id)
@@ -564,3 +616,8 @@ def delete_scenario(scenario_id: int):
         return flask.jsonify({
             "error": "Scenario could not be removed.",
         }), 409
+
+    except exc.SQLAlchemyError:
+        db.session.rollback()
+        flask.current_app.logger.exception("Scenario operation failed.")
+        return flask.jsonify({"error": "Scenario operation failed."}), 500
