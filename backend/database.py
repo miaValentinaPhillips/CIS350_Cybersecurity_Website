@@ -1,3 +1,4 @@
+
 """Manages database initialization, connections, and seeding."""
 
 import pathlib
@@ -8,6 +9,8 @@ import flask
 import flask_sqlalchemy
 import sqlalchemy
 from sqlalchemy import engine
+from sqlalchemy import pool
+
 
 db = flask_sqlalchemy.SQLAlchemy()
 
@@ -18,8 +21,8 @@ SEED_PATH = BASE_DIR / "database" / "seed.sql"
 
 @sqlalchemy.event.listens_for(engine.Engine, "connect")
 def enable_foreign_keys(
-    dbapi_connection,
-    connection_record,
+    dbapi_connection: engine.interfaces.DBAPIConnection,
+    connection_record: pool.ConnectionPoolEntry,
 ) -> None:
     """Enables foreign key enforcement for SQLite connections.
 
@@ -62,16 +65,13 @@ class DatabaseManager:
             FileNotFoundError: If the SQL script does not exist.
             RuntimeError: If the database is not SQLite.
             sqlite3.Error: If SQL execution fails.
+            OSError: If the SQL script cannot be read.
         """
         if not file_path.is_file():
-            raise FileNotFoundError(
-                f"SQL file not found: {file_path}"
-            )
+            raise FileNotFoundError(f"SQL file not found: {file_path}")
 
         if db.engine.dialect.name != "sqlite":
-            raise RuntimeError(
-                "SQL script execution requires SQLite."
-            )
+            raise RuntimeError("SQL script execution requires SQLite.")
 
         sql_script = file_path.read_text(encoding="utf-8")
         connection = db.engine.raw_connection()
@@ -79,11 +79,9 @@ class DatabaseManager:
         try:
             connection.driver_connection.executescript(sql_script)
             connection.commit()
-
         except sqlite3.Error:
             connection.rollback()
             raise
-
         finally:
             connection.close()
 
