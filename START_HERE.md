@@ -1,136 +1,335 @@
-# Your first website: start here
+# Getting Started: CIS350 Cybersecurity Training Website
 
-This is only the landing page for your CIS 350 Cybersecurity Training Website. It introduces the project, describes the intended training flow, and has a small sample email with warning signs you can reveal. No framework or package installation is required to run it.
+This guide explains how to configure, run, and test the
+cybersecurity training application on your local computer.
 
-## 1. Open the page first
+For detailed information about the application, architecture,
+features, and coding standards, refer to [README.md](README.md).
 
-1. Extract the downloaded ZIP. Do not open the files from inside the ZIP.
-2. Open the extracted folder in VS Code with File > Open Folder. Another plain-text editor also works.
-3. Double-click `index.html` in your file manager. It opens in your web browser.
-4. Keep the editor and browser open side by side. Save your edits, then refresh the browser to see them.
+## 1. Prerequisites
 
-You do not need Python, Flask, Node, a database, or a terminal for this step.
+Before starting, make sure the following are installed:
 
-## 2. Know the three files
+- Python 3.13 (tested development environment)
+- Git
+- pip
+- Visual Studio Code or another code editor
 
-| File | Its job | Embedded-systems comparison |
-| --- | --- | --- |
-| `index.html` | Defines the content and structure: headings, paragraphs, links, buttons, sections. | The things the interface contains. |
-| `static/css/style.css` | Defines appearance: colors, spacing, fonts, and layout. | The display's visual settings. |
-| `static/js/main.js` | Responds to clicks and changes what the page displays. | Event-handling code responding to a button press. |
+You will also need external authentication credentials to test
+login and registration, and a VirusTotal API key to test the
+URL reputation feature.
 
-These comparisons describe responsibilities, not identical technologies. The browser reads HTML, applies CSS, and runs JavaScript. VS Code edits the files; the browser displays the result.
+## 2. Open the Project
 
-In the hosted preview, those three files are inside a folder called `dist`. In the download, `index.html` is at the top so it is easy to open. The folder arrangement is otherwise the same.
+Clone the GitHub repository or open your existing local copy.
 
-## 3. Start with one HTML edit
+In Visual Studio Code, select File > Open Folder and open the
+CIS350_Cybersecurity_Website directory.
 
-Open `index.html` and find:
+Open a terminal from the repository root.
 
-```html
-<h1 id="hero-title">Think before<br>you <em>click.</em></h1>
+## 3. Create a Virtual Environment
+
+Create an isolated Python environment for the project:
+
+```bash
+python -m venv .venv
 ```
 
-Read it from the outside inward:
+Activate the environment.
 
-- `<h1>` starts the page's main heading; `</h1>` ends it.
-- `id="hero-title"` gives that heading a unique identifier.
-- The words between the tags are what the visitor sees.
-- `<br>` inserts a line break.
-- `<em>` marks emphasized words. Our CSS gives that emphasis its italic appearance.
+### Windows PowerShell
 
-Change `Think before` to `Pause before`. Save the file and refresh your browser. That is your first edit. You can change it back afterward.
-
-An HTML element is generally an opening tag, some content, and a closing tag. Elements can contain other elements. HTML describes a document; it is not a sequence of C statements.
-
-## 4. Make one CSS edit
-
-Open `static/css/style.css`. Near the top is:
-
-```css
-:root {
-  --ink: #173431;
-  --muted: #52635f;
-  --paper: #f7f8f2;
-  --lime: #d9ef86;
-  --line: #d8ded3;
-}
+```powershell
+.\.venv\Scripts\Activate.ps1
 ```
 
-These are named CSS variables containing colors. `#d9ef86` is a hexadecimal color code. Change `--lime` to `#f2d48c`, save, and refresh. The highlighted word and bottom button will change because both use that variable.
+### Linux, macOS, or WSL
 
-Another rule looks like this:
-
-```css
-.button-dark {
-  background: var(--ink);
-  color: white;
-}
+```bash
+source .venv/bin/activate
 ```
 
-`.button-dark` selects elements whose HTML `class` includes `button-dark`. The declarations between the braces set the background and text color. Unlike a C function, this rule is not something we call; the browser applies it to matching elements.
+The terminal should display `(.venv)` when the environment
+is activated.
 
-At the bottom, `@media` rules change the layout on smaller screens. The two-column hero becomes one column on a phone. Resize your browser to see it happen.
+If using Visual Studio Code, select the Python interpreter
+associated with the virtual environment.
 
-## 5. Follow one click through JavaScript
+## 4. Install Dependencies
 
-Open `static/js/main.js`. This line gets a reference to an HTML element:
+Install the required application and testing packages:
 
-```js
-const revealButton = document.querySelector('#reveal-button');
+```bash
+python -m pip install -r requirements.txt
 ```
 
-`#reveal-button` means “the element with this ID.” It matches the button in `index.html`. `const` declares a binding that will not be reassigned; it does not make the referenced HTML element immutable.
+Verify dependency compatibility:
 
-Next, `addEventListener('click', function () { ... })` registers a function to run when the visitor clicks. This is similar in purpose to handling a button event in an embedded program, though it is a browser event, not a hardware interrupt.
+```bash
+python -m pip check
+```
 
-Inside that function:
+The expected result is:
 
-- `shouldShow` is a Boolean: should the explanation be visible?
-- `warningSigns.hidden` hides or shows the explanation.
-- `classList.toggle(...)` adds or removes a CSS class to highlight clues.
-- `textContent` changes the button's label.
-- `aria-expanded` tells assistive technology whether the explanation is open.
+```text
+No broken requirements found.
+```
 
-The browser's document object model, or DOM, is its in-memory representation of the page. JavaScript changes the DOM, and the browser updates the display.
+## 5. Configure Environment Variables
 
-## 6. How this fits your architecture
+Create a local `.env` file from `.env.example`.
 
-Your proposed architecture has three layers:
+### Windows PowerShell
 
-| Layer | Responsibility | What exists in this version |
-| --- | --- | --- |
-| Frontend: HTML/CSS/JavaScript | Show the interface and handle browser interactions. | The landing page and sample-email reveal. |
-| Backend: Python/Flask | Handle requests, verify sessions and permissions, grade work, and coordinate storage. | Not implemented. |
-| Database | Store account mappings, modules, assignments, deadlines, answers, scores, and completion records. | Not implemented. |
+```powershell
+Copy-Item .env.example .env
+```
 
-Later, the flow will be: browser requests data from Flask; Flask checks permission and retrieves or updates database records; Flask returns a page or data to the browser. The browser should not connect directly to your database or decide whether someone is an administrator.
+### Linux, macOS, or WSL
 
-Flask can render the HTML from a `templates` folder and serve the CSS/JavaScript from `static`. We can move `index.html` to `templates/index.html` and switch the asset links to Flask's `url_for` when we add the server. You do not need that setup to learn this page.
+```bash
+cp .env.example .env
+```
 
-## 7. The older architecture versus the newer use cases
+If a configured `.env` file already exists, do not overwrite it.
 
-The attached Architecture.txt is a proposal. The newer group use cases take priority where they differ:
+Generate a secure Flask secret key:
 
-| Older proposal | Newer use cases to follow |
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Open `.env` and insert the generated secret key.
+
+The configuration should follow this structure:
+
+```dotenv
+APP_ENV=development
+SECRET_KEY=
+
+AUTH_CLIENT_ID=
+AUTH_CLIENT_SECRET=
+AUTH_SERVER_METADATA_URL=
+
+VIRUSTOTAL_API_KEY=
+
+# DATABASE_URL=
+```
+
+Fill in the authentication and VirusTotal credentials provided
+for your development environment.
+
+Authentication and URL reputation functionality will not work
+fully until their respective credentials are configured.
+
+Never commit `.env` or share actual credentials through GitHub.
+
+## 6. Initialize the Database
+
+Create the SQLite database tables:
+
+```bash
+python -m flask --app app init-db
+```
+
+Populate the database with the initial training content:
+
+```bash
+python -m flask --app app seed-db
+```
+
+The initial training content includes:
+
+- 5 training modules.
+- 15 training scenarios.
+- 60 answer options.
+
+The database initialization and seed commands are designed to
+support repeated execution without duplicating the initial data.
+
+## 7. Run the Website
+
+Start the Flask development server:
+
+```bash
+python app.py
+```
+
+Open a web browser and navigate to:
+
+```text
+http://127.0.0.1:5000
+```
+
+The application should display the cybersecurity training
+landing page.
+
+Do not open the HTML templates directly from the file manager.
+The application uses Flask to render templates, manage sessions,
+serve static files, and communicate with the database.
+
+To stop the development server, press Ctrl+C in the terminal.
+
+## 8. Explore the Application
+
+### Learner Workflow
+
+1. Open the landing page.
+2. Register or log in through the authentication provider.
+3. Navigate to the training dashboard.
+4. Select a training module.
+5. Answer the training questions.
+6. Review the feedback provided after each answer.
+7. Complete the training module.
+8. Review the final score and incorrect answers.
+9. View overall training progress.
+
+Unfinished training attempts can be resumed or abandoned.
+
+### Administrator Workflow
+
+An existing user can be promoted to administrator using:
+
+```bash
+python -m flask --app app promote-admin user@example.com
+```
+
+Replace the example email address with the registered user's
+actual email address.
+
+The administrator can then log in again to access the
+administrator dashboard and manage training scenarios.
+
+Modules with active training attempts cannot be modified
+until those attempts are completed or abandoned.
+
+## 9. Understand the Project Structure
+
+| Location | Responsibility |
 | --- | --- |
-| Create an account and log in with locally managed passwords. | Existing accounts linked to an external authentication service. We must choose the provider before implementing login. |
-| Freely select scenario categories and difficulty. | Start from assigned training containing lessons, quizzes, and practice scenarios. |
-| Administrators create/edit/delete scenarios. | Administrators assign training, track deadlines, review performance, generate completion reports, and trigger reminders. Content editing is not part of the current agreed use cases. |
-| Four proposed tables centered on scenarios and attempts. | The schema will also need to represent modules, lessons, quizzes, assignments, deadlines, completion records, and refresher-topic relationships. It has not been designed here. |
+| app.py | Application initialization and entry point |
+| config.py | Application configuration |
+| backend/ | Backend services and database models |
+| database/ | Database schema and initial training content |
+| templates/ | HTML page templates |
+| static/css/ | Website styling and responsive layouts |
+| static/js/ | Browser interactions and API requests |
+| tests/ | Automated application tests |
+| requirements.txt | Python package dependencies |
+| ruff.toml | Python static analysis configuration |
+| .env.example | Environment configuration template |
+| README.md | Comprehensive project documentation |
 
-The twelve use cases are login; view assigned training; complete lesson; take quiz; complete practice scenario; view progress; review recommended lessons; assign training; track deadlines; review quiz performance; generate completion report; send training reminder.
+The application follows a three-layer architecture:
 
-Recommendations are based on missed topics, not an AI service. Passing scores, module completion rules, and automatic reminder schedules remain undecided. VirusTotal stays optional and is not used by this page.
+1. Presentation layer: HTML, CSS, and JavaScript.
+2. Application layer: Python and Flask.
+3. Data layer: SQLite and SQLAlchemy.
 
-This page describes the intended user experience. Its example is local and illustrative; it does not count as completed training. The login buttons honestly explain that authentication is not connected. No credentials are collected, no grades are calculated, and no progress is saved.
+The frontend communicates with Flask through HTTP requests.
+Flask validates requests, verifies permissions, processes
+application logic, and communicates with the database.
 
-## 8. A manageable next order
+The frontend does not directly access the database.
 
-1. Understand and edit this landing page: text first, then colors and spacing.
-2. Make the assigned-training dashboard as a separate page using clearly labeled sample data. This teaches another page layout before introducing server code.
-3. Add a minimal Flask app to serve the pages.
-4. Agree with your team on the authentication provider and data model, then connect the first real use case.
-5. Build one complete training flow before adding the remaining administrator functions.
+## 10. Run Automated Tests
 
-You do not need to learn the entire web stack at once. For now, aim to explain what each of these three frontend files does and make one deliberate change yourself.
+Run the complete test suite:
+
+```bash
+python -m pytest -v
+```
+
+Run tests with backend coverage:
+
+```bash
+python -m pytest --cov=backend --cov-report=term-missing
+```
+
+Run Python static analysis:
+
+```bash
+python -m ruff check .
+```
+
+The automated tests use isolated test databases and mocked
+external service responses where appropriate.
+
+Live authentication and VirusTotal connectivity must be
+verified separately using valid credentials.
+
+## 11. Common Problems
+
+### Python packages are not recognized
+
+Make sure the virtual environment is activated and that
+Visual Studio Code is using the correct Python interpreter.
+
+Reinstall dependencies if necessary:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Database tables do not exist
+
+Run the database initialization and seed commands:
+
+```bash
+python -m flask --app app init-db
+python -m flask --app app seed-db
+```
+
+### Authentication is unavailable
+
+Verify that the following environment variables contain valid
+authentication provider configuration:
+
+- AUTH_CLIENT_ID
+- AUTH_CLIENT_SECRET
+- AUTH_SERVER_METADATA_URL
+
+The authentication provider must also be configured to accept
+the application's callback URL.
+
+### URL reputation is unavailable
+
+Verify that VIRUSTOTAL_API_KEY is configured in `.env`.
+
+The external service may also be unavailable or subject to
+API rate limits.
+
+### CSS or JavaScript changes are not visible
+
+Save the modified file and refresh the browser.
+
+If necessary, perform a hard refresh to clear cached assets.
+
+### Port 5000 is already in use
+
+Stop the other application using the port or run Flask on
+a different available port:
+
+```bash
+python -m flask --app app run --port 5001
+```
+
+If using external authentication, make sure the provider
+allows the callback URL for the selected port.
+
+## 12. Before Submitting Changes
+
+Before committing or submitting a pull request:
+
+- Verify that the application starts successfully.
+- Verify that all automated tests pass.
+- Run Ruff and resolve reported violations.
+- Manually test affected website functionality.
+- Confirm that no credentials or generated databases are
+  included in the commit.
+- Update documentation if application behavior has changed.
+- Review the changed files before pushing to GitHub.
+
+For additional technical information, refer to
+[README.md](README.md).

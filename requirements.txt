@@ -8,6 +8,7 @@ Flask-WTF
 python-dotenv
 requests
 SQLAlchemy>=2.0
+Werkzeug
 
 # Tests and static analysis
 pytest
