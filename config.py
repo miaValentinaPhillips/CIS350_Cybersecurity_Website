@@ -1,9 +1,11 @@
+
 """Configuration settings for the Cybersecurity Training Website."""
 
 import os
 import pathlib
 
 import dotenv
+
 
 # Load environment variables from the local .env file.
 dotenv.load_dotenv()
@@ -69,10 +71,19 @@ class ProductionConfig(Config):
 
 
 def get_config() -> type[Config]:
-    """Selects the application configuration from APP_ENV."""
+    """Selects the application configuration from APP_ENV.
+
+    Returns:
+        The configuration class for the selected environment.
+
+    Raises:
+        RuntimeError: If APP_ENV specifies an unsupported environment.
+    """
     environment = os.getenv("APP_ENV", "development").strip().lower()
+
     if environment == "development":
         return DevelopmentConfig
+
     if environment == "production":
         return ProductionConfig
 
