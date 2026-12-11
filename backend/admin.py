@@ -276,7 +276,12 @@ class AdministratorService:
             db.session.add(scenario)
             db.session.commit()
 
-        except (ValueError, exc.SQLAlchemyError, exceptions.HTTPException):
+        except (
+            TypeError,
+            ValueError,
+            exc.SQLAlchemyError,
+            exceptions.HTTPException,
+        ):
             db.session.rollback()
             raise
 
@@ -349,7 +354,12 @@ class AdministratorService:
             db.session.add(replacement)
             db.session.commit()
 
-        except (ValueError, exc.SQLAlchemyError, exceptions.HTTPException):
+        except (
+            TypeError,
+            ValueError,
+            exc.SQLAlchemyError,
+            exceptions.HTTPException,
+        ):
             db.session.rollback()
             raise
 
