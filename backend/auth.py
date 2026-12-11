@@ -1,7 +1,11 @@
+
 """Manages user authentication, sessions, and authorization."""
 
 import functools
+from collections.abc import Callable
+from typing import Any
 
+import click
 import flask
 import flask_login
 from authlib.integrations import flask_client
@@ -10,7 +14,6 @@ from sqlalchemy import exc
 from backend import database
 from backend import models
 
-import click
 
 login_manager = flask_login.LoginManager()
 oauth = flask_client.OAuth()
@@ -37,9 +40,7 @@ class AuthenticationService:
             name="identity_provider",
             client_id=app.config["AUTH_CLIENT_ID"],
             client_secret=app.config["AUTH_CLIENT_SECRET"],
-            server_metadata_url=app.config[
-                "AUTH_SERVER_METADATA_URL"
-            ],
+            server_metadata_url=app.config["AUTH_SERVER_METADATA_URL"],
             client_kwargs={
                 "scope": "openid email profile",
             },
@@ -79,6 +80,7 @@ class AuthenticationService:
         Raises:
             ValueError: If account information is invalid or conflicts
                 with an existing account.
+            exc.SQLAlchemyError: If a database operation fails.
         """
         if not external_auth_id or not username or not email:
             raise ValueError("Required account information is missing.")
@@ -102,44 +104,67 @@ class AuthenticationService:
         try:
             database.db.session.add(user)
             database.db.session.commit()
-
         except exc.IntegrityError as error:
             database.db.session.rollback()
             raise ValueError(
                 "Account information conflicts with an existing user."
             ) from error
+        except exc.SQLAlchemyError:
+            database.db.session.rollback()
+            raise
 
         return user
 
     @staticmethod
-    def redirect_to_dashboard(user):
-        """Redirects an authenticated user based on their assigned role."""
+    def redirect_to_dashboard(user: models.User) -> flask.Response:
+        """Redirects an authenticated user based on their assigned role.
+
+        Args:
+            user: Authenticated user account.
+
+        Returns:
+            A redirect response to the appropriate dashboard.
+        """
         if user.is_admin:
             return flask.redirect(
                 flask.url_for("admin.admin_dashboard")
             )
 
-        return flask.redirect(
-            flask.url_for("auth.dashboard")
-        )
+        return flask.redirect(flask.url_for("auth.dashboard"))
 
 
 @login_manager.user_loader
 def load_user(user_id: str) -> models.User | None:
-    """Loads a user associated with an authenticated session."""
+    """Loads a user associated with an authenticated session.
+
+    Args:
+        user_id: User identifier stored in the session.
+
+    Returns:
+        The matching user, or None if the identifier is invalid.
+    """
     try:
         return AuthenticationService.get_user(int(user_id))
     except (TypeError, ValueError):
         return None
 
 
-def admin_required(view_function):
-    """Restricts a route to authenticated administrators."""
+def admin_required(
+    view_function: Callable[..., Any],
+) -> Callable[..., Any]:
+    """Restricts a route to authenticated administrators.
+
+    Args:
+        view_function: Route function requiring administrator access.
+
+    Returns:
+        A wrapped route function that verifies administrator permissions.
+    """
 
     @functools.wraps(view_function)
     @flask_login.login_required
-    def wrapped_view(*args, **kwargs):
-        """Verifies administrator permissions before executing a route."""
+    def wrapped_view(*args: Any, **kwargs: Any) -> Any:
+        """Verifies permissions before executing the protected route."""
         if not flask_login.current_user.is_admin:
             flask.abort(403)
 
@@ -149,7 +174,7 @@ def admin_required(view_function):
 
 
 @auth_blueprint.route("/login", methods=["GET"])
-def login():
+def login() -> str | flask.Response:
     """Displays the login page."""
     if flask_login.current_user.is_authenticated:
         return AuthenticationService.redirect_to_dashboard(
@@ -160,7 +185,7 @@ def login():
 
 
 @auth_blueprint.route("/register", methods=["GET"])
-def register():
+def register() -> str | flask.Response:
     """Displays the account registration page."""
     if flask_login.current_user.is_authenticated:
         return AuthenticationService.redirect_to_dashboard(
@@ -171,7 +196,7 @@ def register():
 
 
 @auth_blueprint.route("/auth/start", methods=["GET"])
-def start_authentication():
+def start_authentication() -> flask.Response:
     """Redirects the user to the external authentication provider."""
     required_settings = (
         "AUTH_CLIENT_ID",
@@ -194,7 +219,7 @@ def start_authentication():
 
 
 @auth_blueprint.route("/auth/callback", methods=["GET"])
-def authentication_callback():
+def authentication_callback() -> flask.Response:
     """Processes the external authentication response."""
     try:
         token = oauth.identity_provider.authorize_access_token()
@@ -213,10 +238,7 @@ def authentication_callback():
         if email_verified is not True:
             flask.abort(403, description="Email verification is required.")
 
-        username = (
-            user_info.get("preferred_username")
-            or email
-        )
+        username = user_info.get("preferred_username") or email
 
         user = AuthenticationService.get_or_create_user(
             external_auth_id=external_auth_id,
@@ -238,10 +260,16 @@ def authentication_callback():
     except ValueError:
         flask.abort(409, description="Account registration failed.")
 
+    except exc.SQLAlchemyError:
+        flask.current_app.logger.error(
+            "Database operation failed during authentication."
+        )
+        flask.abort(500, description="Unable to authenticate the user.")
+
 
 @auth_blueprint.route("/logout", methods=["POST"])
 @flask_login.login_required
-def logout():
+def logout() -> flask.Response:
     """Terminates the user's authenticated application session."""
     flask_login.logout_user()
     flask.session.clear()
@@ -251,9 +279,8 @@ def logout():
 
 @auth_blueprint.route("/dashboard", methods=["GET"])
 @flask_login.login_required
-def dashboard():
+def dashboard() -> str | flask.Response:
     """Displays the authenticated user's dashboard."""
-
     if flask_login.current_user.is_admin:
         return AuthenticationService.redirect_to_dashboard(
             flask_login.current_user
@@ -264,13 +291,25 @@ def dashboard():
         user=flask_login.current_user,
     )
 
+
 @click.command("promote-admin")
 @click.argument("email")
 @flask.cli.with_appcontext
-def promote_admin(email):
-    """Promotes an existing user to administrator."""
+def promote_admin(email: str) -> None:
+    """Promotes an existing user to administrator.
 
-    user = models.User.query.filter_by(email=email).first()
+    Args:
+        email: Email address of the account to promote.
+
+    Raises:
+        click.ClickException: If the account does not exist or the
+            administrator role cannot be assigned.
+    """
+    user = database.db.session.execute(
+        database.db.select(models.User).where(
+            models.User.email == email
+        )
+    ).scalar_one_or_none()
 
     if user is None:
         raise click.ClickException(
@@ -285,10 +324,10 @@ def promote_admin(email):
 
     try:
         database.db.session.commit()
-    except exc.SQLAlchemyError:
+    except exc.SQLAlchemyError as error:
         database.db.session.rollback()
         raise click.ClickException(
             "Unable to update the user's role."
-        )
+        ) from error
 
     click.echo(f"Successfully promoted {email} to administrator.")
