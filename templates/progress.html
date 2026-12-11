@@ -1,0 +1,200 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Progress | Cybersecurity Training</title>
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/progress.css') }}">
+</head>
+
+<body>
+  <header class="site-header container">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="brand-mark" viewBox="0 0 40 44"
+           fill="none" aria-hidden="true">
+        <path d="M20 3 36 9v12c0 10-10 17-16 20C14 38 4 31 4 21V9L20 3Z"
+              stroke="currentColor" stroke-width="2.5"/>
+        <path d="m12 21 5 5 11-12"
+              stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+
+      <span>
+        Cybersecurity
+        <span class="brand-subtitle">Training Website</span>
+      </span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('results.results_page') }}">Results</a>
+
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+        <button class="button button-outline" type="submit">
+          Log out
+        </button>
+      </form>
+    </nav>
+  </header>
+
+  <main class="container progress-page">
+    <h1>My progress</h1>
+
+    <p class="section-description">
+      Track your completed training modules and previous scores.
+    </p>
+
+    <section aria-labelledby="overview-heading">
+      <h2 id="overview-heading">Training overview</h2>
+
+      <div class="progress-overview">
+        <article class="progress-card">
+          <h3>Completed modules</h3>
+          <p class="progress-value">
+            {{ progress.completed_modules }} /
+            {{ progress.total_modules }}
+          </p>
+        </article>
+
+        <article class="progress-card">
+          <h3>Remaining modules</h3>
+          <p class="progress-value">
+            {{ progress.remaining_modules }}
+          </p>
+        </article>
+
+        <article class="progress-card">
+          <h3>Completed attempts</h3>
+          <p class="progress-value">
+            {{ progress.total_attempts }}
+          </p>
+        </article>
+
+        <article class="progress-card">
+          <h3>Average score</h3>
+          <p class="progress-value">
+            {% if progress.average_score is not none %}
+              {{ "%.2f" | format(progress.average_score) }}%
+            {% else %}
+              Not available
+            {% endif %}
+          </p>
+        </article>
+
+        <article class="progress-card">
+          <h3>Highest score</h3>
+          <p class="progress-value">
+            {% if progress.highest_score is not none %}
+              {{ "%.2f" | format(progress.highest_score) }}%
+            {% else %}
+              Not available
+            {% endif %}
+          </p>
+        </article>
+      </div>
+
+      <div class="overall-progress">
+        <label for="overall-completion">
+          Overall completion:
+          {{ progress.completion_percentage }}%
+        </label>
+
+        <progress id="overall-completion"
+                  max="100"
+                  value="{{ progress.completion_percentage }}">
+          {{ progress.completion_percentage }}%
+        </progress>
+      </div>
+    </section>
+
+    <section aria-labelledby="modules-heading">
+      <h2 id="modules-heading">Module progress</h2>
+
+      {% if progress.modules %}
+        <div class="progress-table-container">
+          <table class="progress-table">
+            <caption>Completion and scores by training module</caption>
+
+            <thead>
+              <tr>
+                <th scope="col">Module</th>
+                <th scope="col">Status</th>
+                <th scope="col">Completed attempts</th>
+                <th scope="col">Latest score</th>
+                <th scope="col">Highest score</th>
+                <th scope="col">Average score</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for module in progress.modules %}
+                <tr>
+                  <th scope="row">{{ module.module_name }}</th>
+
+                  <td>
+                    {% if module.is_completed %}
+                      <span class="module-completed">Completed</span>
+                    {% else %}
+                      Not completed
+                    {% endif %}
+                  </td>
+
+                  <td>{{ module.attempt_count }}</td>
+
+                  <td>
+                    {% if module.latest_score is not none %}
+                      {{ "%.2f" | format(module.latest_score) }}%
+                    {% else %}
+                      N/A
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    {% if module.highest_score is not none %}
+                      {{ "%.2f" | format(module.highest_score) }}%
+                    {% else %}
+                      N/A
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    {% if module.average_score is not none %}
+                      {{ "%.2f" | format(module.average_score) }}%
+                    {% else %}
+                      N/A
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p>No training modules are currently available.</p>
+      {% endif %}
+    </section>
+
+    <div class="progress-actions">
+      <a class="button button-dark"
+         href="{{ url_for('results.results_page') }}">
+        View training results
+      </a>
+
+      <a class="button button-outline"
+         href="{{ url_for('auth.dashboard') }}">
+        Return to training
+      </a>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Cybersecurity Training Website</p>
+    <p>CIS 350 · Student project</p>
+  </footer>
+</body>
+</html>
