@@ -4,7 +4,8 @@ import datetime
 
 import flask
 import flask_login
-from sqlalchemy import exc, update
+from sqlalchemy import exc
+from sqlalchemy import update
 
 from backend import database
 from backend import models
@@ -210,7 +211,16 @@ class TrainingService:
         user_id: int,
         status: str,
     ) -> bool:
-        """Updates the status only if the user's attempt is still active."""
+        """Updates the status only if the user's attempt is still active.
+
+        Args:
+            attempt_id: Training attempt identifier.
+            user_id: Authenticated user identifier.
+            status: New attempt status.
+
+        Returns:
+            Whether an active attempt was updated.
+        """
         statement = update(models.TrainingAttempt).where(
             models.TrainingAttempt.attempt_id == attempt_id,
             models.TrainingAttempt.user_id == user_id,
@@ -222,7 +232,12 @@ class TrainingService:
 
     @staticmethod
     def abandon_attempt(attempt_id: int, user_id: int) -> None:
-        """Abandons an active attempt, allowing a retry of the request."""
+        """Abandons an active attempt, allowing a retry of the request.
+
+        Args:
+            attempt_id: Training attempt identifier.
+            user_id: Authenticated user identifier.
+        """
         try:
             updated = TrainingService._update_active_attempt_status(
                 attempt_id, user_id, "abandoned"
@@ -333,7 +348,7 @@ class TrainingService:
                 "This scenario has already been answered."
             )
 
-        next_scenario = TrainingService.get_next_scenario(attempt)
+        next_scenario = TrainingService.get_next_scenario(attempt, scenarios)
 
         if (
             next_scenario is None
@@ -460,7 +475,7 @@ class TrainingService:
 
 @training_blueprint.route("/training", methods=["GET"])
 @flask_login.login_required
-def training_modules():
+def training_modules() -> flask.Response:
     """Returns available training modules."""
     category = flask.request.args.get("category")
     difficulty = flask.request.args.get("difficulty")
@@ -487,7 +502,7 @@ def training_modules():
     methods=["POST"],
 )
 @flask_login.login_required
-def start_training(module_id: int):
+def start_training(module_id: int) -> tuple[flask.Response, int]:
     """Starts or resumes a training attempt for the authenticated user."""
     try:
         attempt, created = TrainingService.start_attempt(
@@ -503,6 +518,9 @@ def start_training(module_id: int):
 
     except ValueError as error:
         return flask.jsonify({"error": str(error)}), 400
+    except exc.SQLAlchemyError:
+        flask.current_app.logger.error("Unable to start training attempt.")
+        return flask.jsonify({"error": "Unable to start training."}), 500
 
 
 @training_blueprint.route(
@@ -510,7 +528,7 @@ def start_training(module_id: int):
     methods=["GET"],
 )
 @flask_login.login_required
-def training_attempt(attempt_id: int):
+def training_attempt(attempt_id: int) -> str:
     """Displays the current training attempt."""
     attempt = TrainingService.get_attempt(
         attempt_id,
@@ -531,7 +549,7 @@ def training_attempt(attempt_id: int):
     methods=["POST"],
 )
 @flask_login.login_required
-def abandon_training_attempt(attempt_id: int):
+def abandon_training_attempt(attempt_id: int) -> flask.Response:
     """Ends an unfinished attempt without recording a score."""
     TrainingService.abandon_attempt(
         attempt_id, flask_login.current_user.user_id
@@ -547,7 +565,9 @@ def abandon_training_attempt(attempt_id: int):
     methods=["GET"],
 )
 @flask_login.login_required
-def next_scenario(attempt_id: int):
+def next_scenario(
+    attempt_id: int,
+) -> flask.Response | tuple[flask.Response, int]:
     """Returns the next unanswered training scenario."""
     attempt = TrainingService.get_attempt(
         attempt_id,
@@ -587,7 +607,9 @@ def next_scenario(attempt_id: int):
     methods=["POST"],
 )
 @flask_login.login_required
-def submit_training_answer(attempt_id: int):
+def submit_training_answer(
+    attempt_id: int,
+) -> flask.Response | tuple[flask.Response, int]:
     """Processes a submitted training answer."""
     data = flask.request.get_json(silent=True)
 
@@ -626,3 +648,6 @@ def submit_training_answer(attempt_id: int):
         return flask.jsonify({
             "error": "Answer conflicts with an existing response.",
         }), 409
+    except exc.SQLAlchemyError:
+        flask.current_app.logger.error("Unable to save training answer.")
+        return flask.jsonify({"error": "Unable to save training answer."}), 500
