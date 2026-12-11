@@ -1,3 +1,6 @@
+
+/* Training page layout and navigation. */
+
 .practice {
   width: min(680px, calc(100% - 36px));
   margin: 0 auto;
@@ -8,6 +11,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 1.2rem 0;
   border-bottom: 1px solid var(--line);
@@ -15,13 +19,14 @@
 
 .practice header a {
   text-decoration: underline;
-  text-underline-offset: .2em;
+  text-underline-offset: 0.2em;
 }
 
 .practice h1 {
   font: 500 clamp(2rem, 6vw, 3.2rem)/1.12 Georgia, serif;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   margin: 1.8rem 0 1.2rem;
+  overflow-wrap: anywhere;
 }
 
 .practice .card {
@@ -37,6 +42,9 @@
   margin: 0 0 1rem;
 }
 
+
+/* Training questions and answer selection. */
+
 .practice fieldset {
   min-width: 0;
   padding: 0;
@@ -46,22 +54,24 @@
 
 .practice legend {
   color: var(--muted);
-  margin-bottom: .5rem;
+  margin-bottom: 0.5rem;
 }
 
 .practice .choice {
   display: flex;
-  gap: .75rem;
+  gap: 0.75rem;
   align-items: baseline;
-  margin: .4rem 0;
-  padding: .65rem .85rem;
+  margin: 0.4rem 0;
+  padding: 0.65rem 0.85rem;
   border: 1px solid var(--line);
   border-radius: 6px;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
-.choice input {
+.practice .choice input {
   accent-color: var(--ink);
+  flex-shrink: 0;
 }
 
 .practice .choice:has(input:checked) {
@@ -69,17 +79,36 @@
   background: #f0f5df;
 }
 
+.practice .choice:focus-within {
+  border-color: var(--ink);
+}
+
+.practice .choice:has(input:disabled) {
+  cursor: default;
+}
+
+
+/* Training progress indicators. */
+
 .practice progress {
   width: 100%;
   accent-color: var(--ink);
-  height: .8rem;
+  height: 0.8rem;
 }
+
+.practice .progress-panel {
+  margin-block: 1.25rem;
+}
+
+
+/* Answer feedback and status messages. */
 
 .practice .feedback {
   margin-top: 1rem;
   padding: 1rem;
   border-left: 4px solid #71983d;
   background: #edf3e3;
+  overflow-wrap: anywhere;
 }
 
 .practice .feedback.incorrect {
@@ -88,31 +117,58 @@
 }
 
 .practice .feedback h2 {
-  margin-bottom: .4rem;
+  margin-bottom: 0.4rem;
 }
 
 .practice .feedback p {
-  margin-bottom: .75rem;
+  margin-bottom: 0.75rem;
 }
 
 .practice .notice {
-  padding: .75rem 0;
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
 }
 
 .practice .notice:empty {
   display: none;
 }
 
-.practice button:disabled {
-  opacity: .65;
-  cursor: default;
-}
-
 .practice output {
   display: block;
+  overflow-wrap: anywhere;
 }
 
-.practice .progress-panel,
+
+/* Training completion and abandonment controls. */
+
+.practice #completion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+
+.practice #attempt-actions {
+  margin-block: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.practice #attempt-actions h2 {
+  margin-bottom: 0.5rem;
+}
+
+.practice #attempt-actions p {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+
+/* URL reputation checking interface. */
+
 .practice .url-check {
   margin-block: 1.25rem;
 }
@@ -124,6 +180,24 @@
 
 .practice .url-check input {
   width: 100%;
-  padding: .65rem;
+  padding: 0.65rem;
   font: inherit;
+}
+
+
+/* Responsive training layout. */
+
+@media (max-width: 480px) {
+  .practice header {
+    align-items: flex-start;
+  }
+
+  .practice #completion-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .practice #attempt-actions .button {
+    width: 100%;
+  }
 }
