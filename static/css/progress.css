@@ -1,0 +1,106 @@
+.progress-page {
+  padding-block: 2rem 4rem;
+}
+
+.progress-page h1 {
+  margin-bottom: 1rem;
+}
+
+.progress-page section {
+  margin-top: 2rem;
+}
+
+.progress-page h2 {
+  margin-bottom: 1rem;
+}
+
+.progress-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.progress-card {
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.progress-card h3 {
+  color: var(--muted);
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.progress-value {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.overall-progress {
+  margin-block: 1.5rem;
+}
+
+.overall-progress label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.overall-progress progress {
+  width: 100%;
+  height: 1rem;
+  accent-color: var(--ink);
+}
+
+.progress-table-container {
+  overflow-x: auto;
+}
+
+.progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.progress-table caption {
+  padding-block: 0.75rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.progress-table th,
+.progress-table td {
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.progress-table thead th {
+  background: var(--ink);
+  color: white;
+}
+
+.module-completed {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 600px) {
+  .progress-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-actions {
+    flex-direction: column;
+  }
+}
