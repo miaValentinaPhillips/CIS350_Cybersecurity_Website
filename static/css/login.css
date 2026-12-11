@@ -1,8 +1,14 @@
+
+/* Login and registration card heading. */
+
 .login-card h1 {
   font-size: 2rem;
-  letter-spacing: -.04em;
-  margin-bottom: .75rem;
+  letter-spacing: -0.04em;
+  margin-bottom: 0.75rem;
 }
+
+
+/* Navigation links within authentication cards. */
 
 .login-card .back {
   display: block;
@@ -10,6 +16,9 @@
   text-align: center;
   text-decoration: underline;
 }
+
+
+/* Authentication status and error messages. */
 
 .login-message {
   display: block;
